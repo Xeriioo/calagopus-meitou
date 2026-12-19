@@ -1,0 +1,33 @@
+# Meitou for Calagopus
+
+Calagopus panel extension (`bzh.clem.meitou`, panel >= 1.2.11) for servers made from the
+[Meitou](https://github.com/VlcekM/MeitouClient) (Kenshi multiplayer) egg `calagopus/egg-meitou-kenshi`.
+
+It adds a **Meitou** page to the server:
+
+- state, world time and players, with kick, mute, unstuck, ban and unban;
+- chat log and announcements, server console (RCON);
+- world map with players, player towns and owned houses; load charts; event history;
+- version check against the GitHub releases, release notes, and install of a newer version
+  (sets the `VERSION` variable, then reinstalls; `data/` is kept);
+- per-server mod load order (`data/mods.cfg`, passed with `MEITOU_MODS_CFG`), Workshop titles and
+  update dates, missing or outdated mod warnings, shareable mod list;
+- world settings form for `data/meitou.server.json`.
+
+The backend talks to the Meitou admin API through a Wings TCP tunnel to the container, so the
+admin port is never published. The egg writes the admin port and a per-start random password to
+`data/.meitou/admin.secret`. Every action goes through the `meitou.*` permissions and the server
+activity log.
+
+Showing the page only on Meitou servers is done with an **Egg Configuration** on the Meitou egg
+(admin > Egg Configurations), as the Calagopus docs recommend.
+
+## Build
+
+CI (`.gitlab-ci.yml`) stages the extension in a panel `release-1.2.11` checkout, runs
+`cargo fmt`, `clippy`, the tests, typecheck, biome and the frontend build (`dev/check-ci.sh`),
+then packages `dist/*.c7s.zip` (`dev/package.py`).
+
+## License
+
+MIT. `backend/src/wings.rs` is adapted from the RimWorld Together extension (MIT, Caloptreyx).
