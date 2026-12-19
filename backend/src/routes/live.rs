@@ -109,6 +109,12 @@ pub mod map {
             .get("/api/map.png")
             .await
             .map_err(|err| err.response())?;
+        if !response.content_type.starts_with("image/png") {
+            return Err(crate::admin::AdminError(
+                "Meitou did not answer with the map image".into(),
+            )
+            .response());
+        }
         Ok(ApiResponse::new(axum::body::Body::from(response.body))
             .with_header("Content-Type", "image/png")
             .with_header("Cache-Control", "private, max-age=3600"))

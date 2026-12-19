@@ -90,7 +90,7 @@ fn select(releases: Vec<GithubRelease>) -> Vec<Release> {
             }
         })
         .collect();
-    stable.sort_by(|a, b| tag_version(&b.tag).cmp(&tag_version(&a.tag)));
+    stable.sort_by_key(|release| std::cmp::Reverse(tag_version(&release.tag)));
     stable
 }
 
