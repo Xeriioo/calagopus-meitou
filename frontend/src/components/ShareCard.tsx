@@ -72,7 +72,9 @@ export default function ShareCard({ serverUuid, canEdit }: Props) {
               >
                 {tExt('share.copy', {})}
               </Button>
-              <Button variant='default' onClick={() => window.open(url, '_blank', 'noopener,noreferrer')}>
+              <Button variant='default' onClick={() => {
+                  window.open(url, '_blank', 'noopener,noreferrer');
+                }}>
                 {tExt('share.open', {})}
               </Button>
               {canEdit && (

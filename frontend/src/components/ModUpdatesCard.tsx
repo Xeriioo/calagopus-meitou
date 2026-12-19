@@ -61,7 +61,7 @@ export default function ModUpdatesCard({ serverUuid, canEdit, canRestart, runnin
   const titles = new Map(pending.flatMap((item) => (item.title ? [[item.id, item.title] as const] : [])));
 
   const lastCheck = data?.last_check
-    ? tExt(`updates.outcome.${data.last_check.outcome}` as 'updates.outcome.up-to-date', {
+    ? tExt(`updates.outcome.${data.last_check.outcome}` as 'updates.outcome.error', {
         when: formatDateTime(data.last_check.at),
         detail: data.last_check.detail ?? '',
       })
