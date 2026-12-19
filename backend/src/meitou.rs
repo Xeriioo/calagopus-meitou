@@ -14,6 +14,16 @@ pub const INVENTORY: &str = "data/.meitou/mods.tsv";
 pub const SETTINGS_FILE: &str = "data/meitou.server.json";
 /// The installed release tag (`v0.35.0`), written by the installer.
 pub const VERSION_FILE: &str = "meitou/VERSION";
+/// `id \t time_updated` of each Workshop item as installed, kept by `start.sh`.
+pub const WORKSHOP_STATE: &str = "data/.meitou/workshop.tsv";
+/// Workshop ids to download and append to the load order at the next start.
+pub const WORKSHOP_QUEUE: &str = "data/.meitou/workshop-add.txt";
+/// `unix time \t id \t updated|added|failed \t previous \t new` lines, appended by `start.sh`.
+pub const MODS_HISTORY: &str = "data/.meitou/mods-history.tsv";
+/// Automatic mod updates of this server ([`crate::updates::AutoUpdate`]).
+pub const AUTO_UPDATE: &str = "data/.meitou/auto-update.json";
+/// The public mod list link ([`crate::share::Share`]); empty when off.
+pub const SHARE: &str = "data/.meitou/share.json";
 
 pub const MAX_MODS: usize = 2048;
 pub const MAX_TEXT_FILE: u64 = 1024 * 1024;

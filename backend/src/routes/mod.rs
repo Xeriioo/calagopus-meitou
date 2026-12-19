@@ -9,6 +9,8 @@ mod mods;
 mod overview;
 mod players;
 mod settings;
+mod share;
+mod updates;
 
 pub fn router(state: &State) -> OpenApiRouter<State> {
     OpenApiRouter::new()
@@ -21,5 +23,18 @@ pub fn router(state: &State) -> OpenApiRouter<State> {
         .routes(routes!(console::post::route))
         .routes(routes!(mods::get::route, mods::put::route))
         .routes(routes!(settings::get::route, settings::put::route))
+        .routes(routes!(updates::get::route))
+        .routes(routes!(updates::settings::route))
+        .routes(routes!(updates::now::route))
+        .routes(routes!(updates::add::route))
+        .routes(routes!(share::get::route, share::put::route))
+        .with_state(state.clone())
+}
+
+/// Public pages, mounted at the panel root: the shared mod list of a server.
+pub fn public_router(state: &State) -> OpenApiRouter<State> {
+    OpenApiRouter::new()
+        .routes(routes!(share::public::page))
+        .routes(routes!(share::public::mods_cfg))
         .with_state(state.clone())
 }
