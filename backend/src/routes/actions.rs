@@ -17,7 +17,7 @@ pub mod post {
 
     #[derive(ToSchema, Deserialize)]
     pub struct Payload {
-        /// kick, ban, unban, mute, unmute, unstuck, say, save or load.
+        /// kick, ban, unban, mute, unmute, unstuck, say, save, speed, time or weather.
         action: String,
         /// The player's identity (or a name without spaces).
         target: Option<String>,
@@ -25,7 +25,8 @@ pub mod post {
         minutes: Option<u32>,
         /// Ban reason, or the announce text for `say`.
         text: Option<String>,
-        /// Save name for `save` / `load`; the quicksave when empty.
+        /// Save name for `save` (the quicksave when empty); `speed`: pause, auto or 0.25-10;
+        /// `time`: hh:mm or +hours; `weather`: none, dust, acid or off.
         name: Option<String>,
         /// `unstuck`: move every living character instead of the selected one.
         all: Option<bool>,
@@ -56,7 +57,7 @@ pub mod post {
         let permission = match data.action.as_str() {
             "kick" | "ban" | "unban" | "mute" | "unmute" | "unstuck" => "meitou.players",
             "say" => "meitou.chat",
-            "save" | "load" => "meitou.world",
+            "save" | "speed" | "time" | "weather" => "meitou.world",
             _ => return Err(not_found("unknown action")),
         };
         permissions.has_server_permission(permission)?;
@@ -106,6 +107,31 @@ pub mod post {
                 }
                 format!("say {text}")
             }
+            "speed" => {
+                let value = data.name.as_deref().unwrap_or_default().trim();
+                let ok = matches!(value, "pause" | "auto")
+                    || value
+                        .parse::<f32>()
+                        .is_ok_and(|speed| (0.25..=10.0).contains(&speed));
+                if !ok {
+                    return Err("the speed is pause, auto or a number from 0.25 to 10".into());
+                }
+                format!("speed {value}")
+            }
+            "time" => {
+                let value = data.name.as_deref().unwrap_or_default().trim();
+                if !valid_time(value) {
+                    return Err("the time is hh:mm, or +hours to move it forward".into());
+                }
+                format!("time {value}")
+            }
+            "weather" => {
+                let value = data.name.as_deref().unwrap_or_default().trim();
+                if !matches!(value, "none" | "dust" | "acid" | "off") {
+                    return Err("the weather is none, dust, acid or off".into());
+                }
+                format!("weather-sim {value}")
+            }
             action => match data
                 .name
                 .as_deref()
@@ -116,6 +142,24 @@ pub mod post {
                 None => action.to_string(),
             },
         })
+    }
+
+    /// `hh:mm` (a clock time ahead) or `+hours` (1 to 9999).
+    fn valid_time(value: &str) -> bool {
+        if let Some(hours) = value.strip_prefix('+') {
+            return hours
+                .parse::<f32>()
+                .is_ok_and(|hours| hours > 0.0 && hours < 10_000.0);
+        }
+        match value.split_once(':') {
+            Some((h, m)) => {
+                h.len() <= 2
+                    && m.len() == 2
+                    && h.parse::<u8>().is_ok_and(|h| h < 24)
+                    && m.parse::<u8>().is_ok_and(|m| m < 60)
+            }
+            None => false,
+        }
     }
 
     #[cfg(test)]
@@ -145,9 +189,22 @@ pub mod post {
             );
             assert_eq!(command_line(&payload("say")).unwrap(), "say griefing");
             assert_eq!(command_line(&payload("save")).unwrap(), "save");
-            let mut load = payload("load");
-            load.name = Some("before raid".into());
-            assert_eq!(command_line(&load).unwrap(), "load \"before raid\"");
+            let mut save = payload("save");
+            save.name = Some("before raid".into());
+            assert_eq!(command_line(&save).unwrap(), "save \"before raid\"");
+            let mut speed = payload("speed");
+            speed.name = Some("pause".into());
+            assert_eq!(command_line(&speed).unwrap(), "speed pause");
+            speed.name = Some("11".into());
+            assert!(command_line(&speed).is_err());
+            let mut time = payload("time");
+            time.name = Some("+6".into());
+            assert_eq!(command_line(&time).unwrap(), "time +6");
+            time.name = Some("25:00".into());
+            assert!(command_line(&time).is_err());
+            let mut weather = payload("weather");
+            weather.name = Some("acid".into());
+            assert_eq!(command_line(&weather).unwrap(), "weather-sim acid");
             let mut bad = payload("kick");
             bad.target = Some("a b".into());
             assert!(command_line(&bad).is_err());

@@ -6,8 +6,10 @@ mod console;
 pub mod context;
 mod live;
 mod mods;
+mod modsettings;
 mod overview;
 mod players;
+mod saves;
 mod settings;
 mod share;
 mod updates;
@@ -18,7 +20,10 @@ pub fn router(state: &State) -> OpenApiRouter<State> {
         .routes(routes!(live::get::route))
         .routes(routes!(live::map::route))
         .routes(routes!(players::get::route))
-        .routes(routes!(players::saves::route))
+        .routes(routes!(saves::get::route))
+        .routes(routes!(saves::schedule::route))
+        .routes(routes!(saves::actions::route))
+        .routes(routes!(modsettings::get::route, modsettings::put::route))
         .routes(routes!(actions::post::route))
         .routes(routes!(console::post::route))
         .routes(routes!(mods::get::route, mods::put::route))
