@@ -179,53 +179,179 @@
         "social": "Caméra, équipement et chat"
       },
       "fields": {
-        "serverName": { "label": "Nom du serveur", "hint": "Affiché dans la liste des serveurs, 48 caractères maximum." },
-        "public": { "label": "Lister publiquement", "hint": "Demande à Meitou de publier le serveur dans la liste publique (UDP uniquement)." },
-        "publicPort": { "label": "Port public", "hint": "Le port UDP joint depuis Internet, s'il diffère du port d'écoute." },
-        "noFeedbackSaves": { "label": "Refuser les sauvegardes de rapport", "hint": "Les rapports envoyés par les joueurs n'incluent jamais la sauvegarde de ce serveur." },
-        "releaseNormalSpeed": { "label": "Libérer les votes de vitesse 1x", "hint": "Retire le vote 1x d'un joueur après 30 secondes hors pause et hors combat." },
-        "pvpZone": { "label": "Zone PvP", "hint": "Groupes de biomes où les factions se battent et volent sans guerre (séparés par des virgules), ou off." },
+        "serverName": {
+          "label": "Nom du serveur",
+          "hint": "Affiché dans la liste des serveurs, 48 caractères maximum."
+        },
+        "public": {
+          "label": "Lister publiquement",
+          "hint": "Demande à Meitou de publier le serveur dans la liste publique (UDP uniquement)."
+        },
+        "publicPort": {
+          "label": "Port public",
+          "hint": "Le port UDP joint depuis Internet, s'il diffère du port d'écoute."
+        },
+        "noFeedbackSaves": {
+          "label": "Refuser les sauvegardes de rapport",
+          "hint": "Les rapports envoyés par les joueurs n'incluent jamais la sauvegarde de ce serveur."
+        },
+        "releaseNormalSpeed": {
+          "label": "Libérer les votes de vitesse 1x",
+          "hint": "Retire le vote 1x d'un joueur après 30 secondes hors pause et hors combat."
+        },
+        "pvpZone": {
+          "label": "Zone PvP",
+          "hint": "Groupes de biomes où les factions se battent et volent sans guerre (séparés par des virgules), ou off."
+        },
         "mutualWar": { "label": "Guerre mutuelle", "hint": "Une guerre doit être déclarée par les deux factions." },
-        "noSparring": { "label": "Pas de combats amicaux", "hint": "Les clans ne peuvent pas s'inviter à se battre jusqu'au KO." },
-        "maxCoalitionFactions": { "label": "Factions par coalition", "hint": "Nombre maximal de factions humaines dans une coalition (0 : illimité)." },
-        "warOpenReinforcements": { "label": "Renforts ouverts", "hint": "Une faction rejoint une guerre en cours avec l'accord du seul chef de camp." },
-        "bossLootClaimSeconds": { "label": "Butin réservé des boss (s)", "hint": "Fenêtre de butin exclusive pour la faction qui a fait le plus de dégâts (0 : désactivé)." },
-        "noBossAssassination": { "label": "Pas d'assassinat de boss", "hint": "Les personnages uniques ne sont jamais assommés par derrière ni enlevés pendant leur sommeil." },
-        "freezeOffline": { "label": "Geler les factions hors ligne", "hint": "Les personnages et les bases des joueurs hors ligne sont suspendus." },
-        "noOfflineRaids": { "label": "Pas de raids hors ligne", "hint": "Les campagnes hostiles contre les factions hors ligne sont bloquées et rappelées." },
-        "offlineCagesOpen": { "label": "Cages ouvertes hors ligne", "hint": "Les cages d'un clan hors ligne ne retiennent pas les personnages des autres clans." },
-        "charactersPerPlayer": { "label": "Personnages par joueur", "hint": "Mode clans : personnages que chaque joueur ajoute à la limite de sa faction." },
-        "coopFactionSize": { "label": "Taille de la faction coop", "hint": "Mode coop : limite de personnages de la faction partagée." },
+        "noSparring": {
+          "label": "Pas de combats amicaux",
+          "hint": "Les clans ne peuvent pas s'inviter à se battre jusqu'au KO."
+        },
+        "maxCoalitionFactions": {
+          "label": "Factions par coalition",
+          "hint": "Nombre maximal de factions humaines dans une coalition (0 : illimité)."
+        },
+        "warOpenReinforcements": {
+          "label": "Renforts ouverts",
+          "hint": "Une faction rejoint une guerre en cours avec l'accord du seul chef de camp."
+        },
+        "bossLootClaimSeconds": {
+          "label": "Butin réservé des boss (s)",
+          "hint": "Fenêtre de butin exclusive pour la faction qui a fait le plus de dégâts (0 : désactivé)."
+        },
+        "noBossAssassination": {
+          "label": "Pas d'assassinat de boss",
+          "hint": "Les personnages uniques ne sont jamais assommés par derrière ni enlevés pendant leur sommeil."
+        },
+        "freezeOffline": {
+          "label": "Geler les factions hors ligne",
+          "hint": "Les personnages et les bases des joueurs hors ligne sont suspendus."
+        },
+        "noOfflineRaids": {
+          "label": "Pas de raids hors ligne",
+          "hint": "Les campagnes hostiles contre les factions hors ligne sont bloquées et rappelées."
+        },
+        "offlineCagesOpen": {
+          "label": "Cages ouvertes hors ligne",
+          "hint": "Les cages d'un clan hors ligne ne retiennent pas les personnages des autres clans."
+        },
+        "charactersPerPlayer": {
+          "label": "Personnages par joueur",
+          "hint": "Mode clans : personnages que chaque joueur ajoute à la limite de sa faction."
+        },
+        "coopFactionSize": {
+          "label": "Taille de la faction coop",
+          "hint": "Mode coop : limite de personnages de la faction partagée."
+        },
         "coopSquadSize": { "label": "Taille d'escouade coop", "hint": "Mode coop : membres maximum par escouade." },
-        "coopMaxSquads": { "label": "Escouades coop", "hint": "Mode coop : nombre maximal d'escouades de la faction partagée." },
-        "interactionTime": { "label": "Durée de crochetage", "hint": "Crocheter et découper prennent ce multiple du temps habituel." },
-        "bedHealRate": { "label": "Soin des lits", "hint": "Multiplicateur du bonus de soin des lits (1 : celui du jeu)." },
+        "coopMaxSquads": {
+          "label": "Escouades coop",
+          "hint": "Mode coop : nombre maximal d'escouades de la faction partagée."
+        },
+        "interactionTime": {
+          "label": "Durée de crochetage",
+          "hint": "Crocheter et découper prennent ce multiple du temps habituel."
+        },
+        "bedHealRate": {
+          "label": "Soin des lits",
+          "hint": "Multiplicateur du bonus de soin des lits (1 : celui du jeu)."
+        },
         "bedrollHealRate": { "label": "Soin des sacs de couchage", "hint": "La même chose pour les lits de camp." },
-        "learnInPlace": { "label": "Apprendre sur place", "hint": "Plans et cartes se lisent là où ils sont, pour la faction du lecteur." },
-        "blueprintRecovery": { "label": "Retour des plans (jours)", "hint": "Un plan unique détruit revient après ce nombre de jours de jeu (0 : jamais)." },
-        "bossRespawn": { "label": "Réapparition des boss (h)", "hint": "Un personnage unique mort ou emprisonné revient après ce nombre d'heures de jeu (0 : jamais)." },
-        "bossGuards": { "label": "Gardes des boss", "hint": "Les escouades de garde des boss vivants sont portées à ce multiple de leur taille." },
-        "bossGuardRespawn": { "label": "Réapparition des gardes (h)", "hint": "Les gardes de boss décimés sont remplacés après ce nombre d'heures de jeu (0 : jamais)." },
-        "nestRespawn": { "label": "Réapparition des nids (h)", "hint": "Un nid anéanti se reforme après ce nombre d'heures de jeu (0 : jamais)." },
-        "lootRespawn": { "label": "Réapparition du butin (h)", "hint": "Le butin pris dans les nids, camps et bâtiments revient après ce nombre d'heures de jeu (0 : jamais)." },
-        "uniqueRespawn": { "label": "Réapparition des artefacts (h)", "hint": "Les artefacts et objets spéciaux d'une ville reviennent après ce nombre d'heures de jeu (0 : jamais)." },
-        "barRecruitRespawn": { "label": "Recrues de bar (h)", "hint": "Les escouades de recrues des bars sont renouvelées après ce nombre d'heures de jeu (0 : jamais)." },
-        "noTakeovers": { "label": "Pas de prise de ville", "hint": "Les villes ne passent jamais à leurs versions alternatives." },
-        "vendorRespawn": { "label": "Remplacement des marchands", "hint": "Une boutique dont le marchand a disparu depuis un jour de jeu en reçoit un nouveau." },
-        "dailyRestock": { "label": "Réassort quotidien", "hint": "Un marchand se réapprovisionne 24 heures de jeu après le premier échange depuis son dernier réassort." },
-        "perPlayerVendorCats": { "label": "Argent des marchands par joueur", "hint": "Chaque faction commerce avec sa propre part de la bourse d'un marchand." },
-        "noPlayerShops": { "label": "Pas de boutiques de joueurs", "hint": "Désactive les achats au comptoir et les commandes entre joueurs." },
-        "noLandlords": { "label": "Pas de propriétaires", "hint": "Les maisons ne sont ni vendues, ni louées, ni reprises par expropriation." },
-        "reclaimNotice": { "label": "Préavis de reprise (h)", "hint": "Délai avant la reprise d'une maison, en heures de jeu." },
-        "maxHousesPerTown": { "label": "Maisons par ville", "hint": "Nombre maximal de maisons qu'une faction peut posséder ou louer dans une ville (0 : illimité)." },
-        "freeBuildingMoves": { "label": "Déplacement libre des bâtiments", "hint": "L'outil de chaque client suit son propre réglage de distance de déplacement." },
+        "learnInPlace": {
+          "label": "Apprendre sur place",
+          "hint": "Plans et cartes se lisent là où ils sont, pour la faction du lecteur."
+        },
+        "blueprintRecovery": {
+          "label": "Retour des plans (jours)",
+          "hint": "Un plan unique détruit revient après ce nombre de jours de jeu (0 : jamais)."
+        },
+        "bossRespawn": {
+          "label": "Réapparition des boss (h)",
+          "hint": "Un personnage unique mort ou emprisonné revient après ce nombre d'heures de jeu (0 : jamais)."
+        },
+        "bossGuards": {
+          "label": "Gardes des boss",
+          "hint": "Les escouades de garde des boss vivants sont portées à ce multiple de leur taille."
+        },
+        "bossGuardRespawn": {
+          "label": "Réapparition des gardes (h)",
+          "hint": "Les gardes de boss décimés sont remplacés après ce nombre d'heures de jeu (0 : jamais)."
+        },
+        "nestRespawn": {
+          "label": "Réapparition des nids (h)",
+          "hint": "Un nid anéanti se reforme après ce nombre d'heures de jeu (0 : jamais)."
+        },
+        "lootRespawn": {
+          "label": "Réapparition du butin (h)",
+          "hint": "Le butin pris dans les nids, camps et bâtiments revient après ce nombre d'heures de jeu (0 : jamais)."
+        },
+        "uniqueRespawn": {
+          "label": "Réapparition des artefacts (h)",
+          "hint": "Les artefacts et objets spéciaux d'une ville reviennent après ce nombre d'heures de jeu (0 : jamais)."
+        },
+        "barRecruitRespawn": {
+          "label": "Recrues de bar (h)",
+          "hint": "Les escouades de recrues des bars sont renouvelées après ce nombre d'heures de jeu (0 : jamais)."
+        },
+        "noTakeovers": {
+          "label": "Pas de prise de ville",
+          "hint": "Les villes ne passent jamais à leurs versions alternatives."
+        },
+        "vendorRespawn": {
+          "label": "Remplacement des marchands",
+          "hint": "Une boutique dont le marchand a disparu depuis un jour de jeu en reçoit un nouveau."
+        },
+        "dailyRestock": {
+          "label": "Réassort quotidien",
+          "hint": "Un marchand se réapprovisionne 24 heures de jeu après le premier échange depuis son dernier réassort."
+        },
+        "perPlayerVendorCats": {
+          "label": "Argent des marchands par joueur",
+          "hint": "Chaque faction commerce avec sa propre part de la bourse d'un marchand."
+        },
+        "noPlayerShops": {
+          "label": "Pas de boutiques de joueurs",
+          "hint": "Désactive les achats au comptoir et les commandes entre joueurs."
+        },
+        "noLandlords": {
+          "label": "Pas de propriétaires",
+          "hint": "Les maisons ne sont ni vendues, ni louées, ni reprises par expropriation."
+        },
+        "reclaimNotice": {
+          "label": "Préavis de reprise (h)",
+          "hint": "Délai avant la reprise d'une maison, en heures de jeu."
+        },
+        "maxHousesPerTown": {
+          "label": "Maisons par ville",
+          "hint": "Nombre maximal de maisons qu'une faction peut posséder ou louer dans une ville (0 : illimité)."
+        },
+        "freeBuildingMoves": {
+          "label": "Déplacement libre des bâtiments",
+          "hint": "L'outil de chaque client suit son propre réglage de distance de déplacement."
+        },
         "noCameraLeash": { "label": "Caméra libre", "hint": "La caméra des joueurs peut quitter leur propre faction." },
-        "localHiddenSlots": { "label": "Équipement masqué : sa faction", "hint": "Seule la faction du porteur voit l'équipement comme masqué." },
-        "sharedHiddenSlots": { "label": "Équipement masqué : tout le monde", "hint": "Les emplacements masqués sont respectés pour tous, même en PvP." },
-        "chatLocalRadius": { "label": "Portée du chat local", "hint": "Distance de portée d'un message Local, en unités du monde." },
+        "localHiddenSlots": {
+          "label": "Équipement masqué : sa faction",
+          "hint": "Seule la faction du porteur voit l'équipement comme masqué."
+        },
+        "sharedHiddenSlots": {
+          "label": "Équipement masqué : tout le monde",
+          "hint": "Les emplacements masqués sont respectés pour tous, même en PvP."
+        },
+        "chatLocalRadius": {
+          "label": "Portée du chat local",
+          "hint": "Distance de portée d'un message Local, en unités du monde."
+        },
         "noVoice": { "label": "Pas de chat vocal", "hint": "Désactive le chat vocal de proximité." },
-        "voiceRadius": { "label": "Portée de la voix", "hint": "Distance de portée de la voix de proximité, en unités du monde." },
-        "noMeitouChatHighlight": { "label": "Pas de mise en avant des armes Meitou", "hint": "Ne met pas en avant dans le chat les joueurs portant une arme de qualité Meitou." }
+        "voiceRadius": {
+          "label": "Portée de la voix",
+          "hint": "Distance de portée de la voix de proximité, en unités du monde."
+        },
+        "noMeitouChatHighlight": {
+          "label": "Pas de mise en avant des armes Meitou",
+          "hint": "Ne met pas en avant dans le chat les joueurs portant une arme de qualité Meitou."
+        }
       }
     }
   }
