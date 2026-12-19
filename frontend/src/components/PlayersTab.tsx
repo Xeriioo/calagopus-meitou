@@ -12,7 +12,7 @@ import Alert from '@/elements/feedback/Alert.tsx';
 import EmptyState from '@/elements/feedback/EmptyState.tsx';
 import NumberInput from '@/elements/input/NumberInput.tsx';
 import TextInput from '@/elements/input/TextInput.tsx';
-import Modal from '@/elements/modals/Modal.tsx';
+import { Modal } from '@/elements/modals/Modal.tsx';
 import Menu from '@/elements/overlays/Menu.tsx';
 import type { Runner } from '../lib/useAction.ts';
 import { type ActionName, type Player, getPlayers, queryKey } from '../api.ts';
@@ -37,7 +37,10 @@ export default function PlayersTab({ serverUuid, canManage, act }: Props) {
   const players = query.data?.players ?? [];
   const bans = query.data?.bans ?? [];
   const playerAction = (action: ActionName, player: Player) =>
-    act({ action, target: player.identity }, tExt(`players.done.${action}`, { player: player.name }));
+    act(
+      { action, target: player.identity },
+      tExt(`players.done.${action}` as 'players.done.kick', { player: player.name }),
+    );
 
   return (
     <div className='flex flex-col gap-4'>
@@ -136,9 +139,12 @@ export default function PlayersTab({ serverUuid, canManage, act }: Props) {
                     <Button
                       size='xs'
                       variant='default'
-                      onClick={() =>
-                        act({ action: 'unban', target: ban.identity }, tExt('players.done.unban', { player: ban.name }))
-                      }
+                      onClick={() => {
+                        void act(
+                          { action: 'unban', target: ban.identity },
+                          tExt('players.done.unban', { player: ban.name }),
+                        );
+                      }}
                     >
                       {tExt('players.actions.unban', {})}
                     </Button>

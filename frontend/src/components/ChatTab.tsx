@@ -78,7 +78,7 @@ export default function ChatTab({
                 </time>
                 <Badge size='xs' variant='light' color={CHANNEL_COLORS[line.channel] ?? 'gray'}>
                   {line.channel in CHANNEL_COLORS
-                    ? tExt(`chat.channels.${line.channel.toLowerCase()}`, {})
+                    ? tExt(`chat.channels.${line.channel.toLowerCase()}` as 'chat.channels.global', {})
                     : line.channel}
                 </Badge>
                 <span className={line.isAdmin ? 'font-semibold text-yellow-500' : 'font-semibold'}>{line.sender}</span>

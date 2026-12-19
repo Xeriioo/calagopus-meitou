@@ -67,8 +67,8 @@ export default function SettingsTab({ serverUuid, canEdit, onRestartRequired }: 
   };
 
   const input = (field: SettingField) => {
-    const label = tExt(`settings.fields.${field.key}.label`, {});
-    const description = tExt(`settings.fields.${field.key}.hint`, {});
+    const label = tExt(`settings.fields.${field.key}.label` as 'settings.fields.serverName.label', {});
+    const description = tExt(`settings.fields.${field.key}.hint` as 'settings.fields.serverName.hint', {});
     const value = current(field);
     switch (field.kind.type) {
       case 'switch':

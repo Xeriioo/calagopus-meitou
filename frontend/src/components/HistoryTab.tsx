@@ -110,7 +110,13 @@ export default function HistoryTab({ serverUuid }: { serverUuid: string }) {
         <Button variant='default' disabled={cursors.length === 0} onClick={() => setCursors((c) => c.slice(0, -1))}>
           {tExt('history.newer', {})}
         </Button>
-        <Button variant='default' disabled={!next} onClick={() => next && setCursors((c) => [...c, next])}>
+        <Button
+          variant='default'
+          disabled={!next}
+          onClick={() => {
+            if (next) setCursors((c) => [...c, next]);
+          }}
+        >
           {tExt('history.older', {})}
         </Button>
       </div>

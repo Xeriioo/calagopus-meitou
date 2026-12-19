@@ -39,17 +39,20 @@ export SQLX_OFFLINE=true CARGO_TERM_COLOR=always
 mkdir -p frontend/dist
 [ -f frontend/dist/index.html ] || echo stand-in > frontend/dist/index.html
 
-echo "==> backend: fmt, clippy, tests ($CRATE)"
-cargo fmt -p "$CRATE" -- --check
-cargo clippy -p "$CRATE" --all-targets -- -D warnings
-cargo test -p "$CRATE"
-
+# frontend first: it fails in minutes, the panel crate takes a quarter of an hour
 echo "==> frontend: install, typecheck, oxfmt, oxlint, build"
+(
 cd frontend
 pnpm install --no-frozen-lockfile --reporter=append-only
 pnpm typecheck
 pnpm exec oxfmt --check "extensions/$ID"
 pnpm exec oxlint "extensions/$ID"
 pnpm build
+)
+
+echo "==> backend: fmt, clippy, tests ($CRATE)"
+cargo fmt -p "$CRATE" -- --check
+cargo clippy -p "$CRATE" --all-targets -- -D warnings
+cargo test -p "$CRATE"
 
 echo "==> ok"
