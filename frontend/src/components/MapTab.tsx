@@ -79,7 +79,12 @@ export default function MapTab({ serverUuid }: { serverUuid: string }) {
           <TransformWrapper minScale={1} maxScale={8} wheel={{ step: 0.15 }}>
             <TransformComponent wrapperStyle={{ width: '100%' }} contentStyle={{ width: '100%' }}>
               <div className='relative w-full'>
-                <img src={image.data} alt={tExt('map.alt', {})} className='block w-full select-none' draggable={false} />
+                <img
+                  src={image.data}
+                  alt={tExt('map.alt', {})}
+                  className='block w-full select-none'
+                  draggable={false}
+                />
                 {pins.map((pin) => (
                   <div
                     key={pin.key}
@@ -140,9 +145,7 @@ export default function MapTab({ serverUuid }: { serverUuid: string }) {
                     </Badge>
                   </div>
                   <div className='text-xs opacity-60'>{group.owner}</div>
-                  {group.buildings.length > 0 && (
-                    <div className='text-xs opacity-80'>{group.buildings.join(', ')}</div>
-                  )}
+                  {group.buildings.length > 0 && <div className='text-xs opacity-80'>{group.buildings.join(', ')}</div>}
                 </li>
               ))}
             </ul>

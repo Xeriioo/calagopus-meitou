@@ -8,13 +8,21 @@ import Badge from '@/elements/data-display/Badge.tsx';
 import TitleCard from '@/elements/data-display/TitleCard.tsx';
 import Alert from '@/elements/feedback/Alert.tsx';
 import TextInput from '@/elements/input/TextInput.tsx';
-import { getChat, queryKey } from '../api.ts';
 import type { Runner } from '../lib/useAction.ts';
+import { getChat, queryKey } from '../api.ts';
 import { useExtTranslations } from '../translations.ts';
 
 const CHANNEL_COLORS: Record<string, string> = { Global: 'blue', Faction: 'green', Local: 'gray' };
 
-export default function ChatTab({ serverUuid, canAnnounce, act }: { serverUuid: string; canAnnounce: boolean; act: Runner }) {
+export default function ChatTab({
+  serverUuid,
+  canAnnounce,
+  act,
+}: {
+  serverUuid: string;
+  canAnnounce: boolean;
+  act: Runner;
+}) {
   const { t: tExt } = useExtTranslations();
   const [text, setText] = useState('');
   const [sending, setSending] = useState(false);
@@ -62,10 +70,16 @@ export default function ChatTab({ serverUuid, canAnnounce, act }: { serverUuid: 
             {(query.data ?? []).map((line, index) => (
               <li key={`${line.time}-${index}`} className='flex items-baseline gap-2'>
                 <time className='shrink-0 font-mono text-xs opacity-60'>
-                  {new Date(line.time).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' })}
+                  {new Date(line.time).toLocaleTimeString([], {
+                    hour: '2-digit',
+                    minute: '2-digit',
+                    second: '2-digit',
+                  })}
                 </time>
                 <Badge size='xs' variant='light' color={CHANNEL_COLORS[line.channel] ?? 'gray'}>
-                  {line.channel in CHANNEL_COLORS ? tExt(`chat.channels.${line.channel.toLowerCase()}`, {}) : line.channel}
+                  {line.channel in CHANNEL_COLORS
+                    ? tExt(`chat.channels.${line.channel.toLowerCase()}`, {})
+                    : line.channel}
                 </Badge>
                 <span className={line.isAdmin ? 'font-semibold text-yellow-500' : 'font-semibold'}>{line.sender}</span>
                 <span className='min-w-0 break-words'>{line.text}</span>

@@ -2,6 +2,7 @@ import { faEllipsis, faUsers } from '@fortawesome/free-solid-svg-icons';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
+import { httpErrorToHuman } from '@/api/axios.ts';
 import ActionIcon from '@/elements/buttons/ActionIcon.tsx';
 import Button from '@/elements/buttons/Button.tsx';
 import Badge from '@/elements/data-display/Badge.tsx';
@@ -13,9 +14,8 @@ import NumberInput from '@/elements/input/NumberInput.tsx';
 import TextInput from '@/elements/input/TextInput.tsx';
 import Modal from '@/elements/modals/Modal.tsx';
 import Menu from '@/elements/overlays/Menu.tsx';
-import { httpErrorToHuman } from '@/api/axios.ts';
-import { type ActionName, type Player, getPlayers, queryKey } from '../api.ts';
 import type { Runner } from '../lib/useAction.ts';
+import { type ActionName, type Player, getPlayers, queryKey } from '../api.ts';
 import { useExtTranslations } from '../translations.ts';
 
 interface Props {
@@ -128,7 +128,9 @@ export default function PlayersTab({ serverUuid, canManage, act }: Props) {
                   <span className='ml-2 text-xs opacity-60'>{tExt('players.by', { name: ban.by })}</span>
                 </TableData>
                 <TableData>{ban.reason || '—'}</TableData>
-                <TableData>{ban.until ? new Date(ban.until).toLocaleString() : tExt('players.permanent', {})}</TableData>
+                <TableData>
+                  {ban.until ? new Date(ban.until).toLocaleString() : tExt('players.permanent', {})}
+                </TableData>
                 <TableData>
                   {canManage && (
                     <Button

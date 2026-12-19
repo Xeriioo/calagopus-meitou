@@ -1,5 +1,4 @@
 import { faCircleArrowUp, faCircleCheck } from '@fortawesome/free-solid-svg-icons';
-import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import Markdown from 'react-markdown';
@@ -86,7 +85,9 @@ export default function UpdateCard({ serverUuid, overview, canInstall }: Props) 
                         {release.name}
                       </a>
                       {release.published_at && (
-                        <span className='text-xs opacity-60'>{new Date(release.published_at).toLocaleDateString()}</span>
+                        <span className='text-xs opacity-60'>
+                          {new Date(release.published_at).toLocaleDateString()}
+                        </span>
                       )}
                     </div>
                     <div className='prose-sm max-w-none text-sm [&_li]:ml-4 [&_li]:list-disc [&_p]:my-1'>

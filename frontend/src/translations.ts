@@ -5,16 +5,31 @@ const field = (label: string, hint: string) => ({ label, hint });
 export const settingFields = {
   serverName: field('Server name', 'Shown in the server browser, up to 48 characters.'),
   public: field('List publicly', 'Ask Meitou to put the server on the public server list (UDP only).'),
-  publicPort: field('Public port', 'The UDP port players reach from the internet, when it differs from the listen port.'),
+  publicPort: field(
+    'Public port',
+    'The UDP port players reach from the internet, when it differs from the listen port.',
+  ),
   noFeedbackSaves: field('Refuse feedback saves', "Players' feedback reports never carry this server's save."),
-  releaseNormalSpeed: field('Release 1x speed votes', "Withdraw a seat's 1x vote after 30 unpaused seconds out of combat."),
+  releaseNormalSpeed: field(
+    'Release 1x speed votes',
+    "Withdraw a seat's 1x vote after 30 unpaused seconds out of combat.",
+  ),
   pvpZone: field('PvP zone', 'Biome groups where factions fight and rob without a war (comma-separated), or off.'),
   mutualWar: field('Mutual war', 'A war needs both factions to declare it.'),
   noSparring: field('No sparring', 'Clans cannot invite each other to fight until knock-out.'),
   maxCoalitionFactions: field('Factions per coalition', 'Most human factions in one coalition (0: no cap).'),
-  warOpenReinforcements: field('Open reinforcements', 'Factions join a running war with only their side leader approving.'),
-  bossLootClaimSeconds: field('Boss loot claim (s)', 'Exclusive loot window for the faction that did most of the damage (0: off).'),
-  noBossAssassination: field('No boss assassination', 'Unique characters are never knocked out from behind or kidnapped asleep.'),
+  warOpenReinforcements: field(
+    'Open reinforcements',
+    'Factions join a running war with only their side leader approving.',
+  ),
+  bossLootClaimSeconds: field(
+    'Boss loot claim (s)',
+    'Exclusive loot window for the faction that did most of the damage (0: off).',
+  ),
+  noBossAssassination: field(
+    'No boss assassination',
+    'Unique characters are never knocked out from behind or kidnapped asleep.',
+  ),
   freezeOffline: field('Freeze offline factions', 'Characters and bases of offline players are suspended.'),
   noOfflineRaids: field('No offline raids', 'Hostile campaigns against offline factions are blocked and recalled.'),
   offlineCagesOpen: field('Offline cages open', "An offline clan's cages do not hold other clans' characters."),
@@ -26,14 +41,32 @@ export const settingFields = {
   bedHealRate: field('Bed healing', "Raised beds' healing bonus multiplier (1: the game's)."),
   bedrollHealRate: field('Bedroll healing', 'The same for camp beds.'),
   learnInPlace: field('Learn in place', 'Blueprints and maps are read where they lie, for the reader’s faction.'),
-  blueprintRecovery: field('Blueprint recovery (days)', 'A destroyed one-time blueprint comes back after that many game days (0: never).'),
-  bossRespawn: field('Boss respawn (h)', 'A dead or jailed unique character comes back after that many game hours (0: never).'),
+  blueprintRecovery: field(
+    'Blueprint recovery (days)',
+    'A destroyed one-time blueprint comes back after that many game days (0: never).',
+  ),
+  bossRespawn: field(
+    'Boss respawn (h)',
+    'A dead or jailed unique character comes back after that many game hours (0: never).',
+  ),
   bossGuards: field('Boss guards', 'Guard squads of living bosses are brought to this many times their size.'),
-  bossGuardRespawn: field('Boss guard respawn (h)', 'Depleted boss guards are replenished after that many game hours (0: never).'),
+  bossGuardRespawn: field(
+    'Boss guard respawn (h)',
+    'Depleted boss guards are replenished after that many game hours (0: never).',
+  ),
   nestRespawn: field('Nest respawn (h)', 'A wiped-out nest stands again after that many game hours (0: never).'),
-  lootRespawn: field('Loot respawn (h)', 'Taken nest, camp and building loot comes back after that many game hours (0: never).'),
-  uniqueRespawn: field('Artifact respawn (h)', "A town's artifacts and special items come back after that many game hours (0: never)."),
-  barRecruitRespawn: field('Bar recruits respawn (h)', 'Bar recruit squads are replenished after that many game hours (0: never).'),
+  lootRespawn: field(
+    'Loot respawn (h)',
+    'Taken nest, camp and building loot comes back after that many game hours (0: never).',
+  ),
+  uniqueRespawn: field(
+    'Artifact respawn (h)',
+    "A town's artifacts and special items come back after that many game hours (0: never).",
+  ),
+  barRecruitRespawn: field(
+    'Bar recruits respawn (h)',
+    'Bar recruit squads are replenished after that many game hours (0: never).',
+  ),
   noTakeovers: field('No town takeovers', 'Towns never change to their override versions.'),
   vendorRespawn: field('Vendor respawn', 'A shop whose vendor is gone for a game day gets a new one.'),
   dailyRestock: field('Daily restock', 'A trader restocks 24 game hours after the first trade since its last restock.'),
@@ -49,7 +82,10 @@ export const settingFields = {
   chatLocalRadius: field('Local chat radius', 'How far a Local chat message carries, in world units.'),
   noVoice: field('No voice chat', 'Disable proximity voice chat.'),
   voiceRadius: field('Voice radius', 'How far proximity voice carries, in world units.'),
-  noMeitouChatHighlight: field('No Meitou weapon highlight', 'Do not highlight players carrying a Meitou-grade weapon in chat.'),
+  noMeitouChatHighlight: field(
+    'No Meitou weapon highlight',
+    'Do not highlight players carrying a Meitou-grade weapon in chat.',
+  ),
 };
 
 const translations = defineTranslations({

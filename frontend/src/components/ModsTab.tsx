@@ -111,7 +111,12 @@ export default function ModsTab({ serverUuid, canEdit, onRestartRequired }: Prop
         <div className='flex items-center gap-1.5 truncate text-xs opacity-60'>
           <span className='truncate'>{entry}</span>
           {mod?.workshop_id && (
-            <a href={workshopUrl(mod.workshop_id)} target='_blank' rel='noreferrer' className='shrink-0 hover:underline'>
+            <a
+              href={workshopUrl(mod.workshop_id)}
+              target='_blank'
+              rel='noreferrer'
+              className='shrink-0 hover:underline'
+            >
               Workshop
             </a>
           )}

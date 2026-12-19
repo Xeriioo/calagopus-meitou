@@ -101,7 +101,11 @@ export default function MeitouPage() {
   if (!overview.detected) {
     return (
       <ServerContentContainer title={title}>
-        <EmptyState icon={faMap} title={tExt('notDetected.title', {})} description={tExt('notDetected.description', {})} />
+        <EmptyState
+          icon={faMap}
+          title={tExt('notDetected.title', {})}
+          description={tExt('notDetected.description', {})}
+        />
       </ServerContentContainer>
     );
   }
@@ -136,7 +140,9 @@ export default function MeitouPage() {
     {
       label: tExt('stats.time', {}),
       value:
-        status?.day !== undefined ? tExt('stats.dayClock', { day: String(status.day), clock: status.clock ?? '' }) : '—',
+        status?.day !== undefined
+          ? tExt('stats.dayClock', { day: String(status.day), clock: status.clock ?? '' })
+          : '—',
     },
     {
       label: tExt('stats.clock', {}),
@@ -150,7 +156,12 @@ export default function MeitouPage() {
       contentRight={
         <div className='flex gap-2'>
           {running && canWorld && (
-            <Button variant='default' leftSection={<FontAwesomeIcon icon={faFloppyDisk} />} loading={saving} onClick={save}>
+            <Button
+              variant='default'
+              leftSection={<FontAwesomeIcon icon={faFloppyDisk} />}
+              loading={saving}
+              onClick={save}
+            >
               {tExt('world.save', {})}
             </Button>
           )}

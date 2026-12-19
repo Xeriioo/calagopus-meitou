@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Builds and checks the extension inside a Calagopus panel checkout: rustfmt, clippy and the unit
-# tests for the backend crate, then typecheck, biome and a production build of the frontend.
+# tests for the backend crate, then typecheck, oxfmt, oxlint and a production build of the frontend.
 # Runs in CI (image rust:<toolchain>-bookworm); the dev container must not compile the panel.
 #
 # PANEL_REF  panel release tag to build against (default: release-1.2.11)
@@ -44,11 +44,12 @@ cargo fmt -p "$CRATE" -- --check
 cargo clippy -p "$CRATE" --all-targets -- -D warnings
 cargo test -p "$CRATE"
 
-echo "==> frontend: install, typecheck, biome, build"
+echo "==> frontend: install, typecheck, oxfmt, oxlint, build"
 cd frontend
 pnpm install --no-frozen-lockfile --reporter=append-only
 pnpm typecheck
-pnpm exec biome check "extensions/$ID"
+pnpm exec oxfmt --check "extensions/$ID"
+pnpm exec oxlint "extensions/$ID"
 pnpm build
 
 echo "==> ok"

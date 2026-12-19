@@ -22,8 +22,7 @@ export default function HistoryTab({ serverUuid }: { serverUuid: string }) {
 
   const query = useQuery({
     queryKey: queryKey(serverUuid, 'history', applied, character, before),
-    queryFn: () =>
-      getHistory(serverUuid, { q: applied, character, before, kind: '' }),
+    queryFn: () => getHistory(serverUuid, { q: applied, character, before, kind: '' }),
     refetchInterval: before || applied || character ? false : 5000,
   });
   const rows = (query.data ?? []).slice(0, PAGE);

@@ -57,22 +57,24 @@ export default function LoadTab({ serverUuid }: { serverUuid: string }) {
     { label: tExt('load.players', {}), value: numberOf(network, 'players')?.toString() },
     {
       label: tExt('load.bandwidth', {}),
-      value: numberOf(network, 'bytesPerSecond') !== undefined ? `${formatBytes(numberOf(network, 'bytesPerSecond') ?? 0)}/s` : undefined,
+      value:
+        numberOf(network, 'bytesPerSecond') !== undefined
+          ? `${formatBytes(numberOf(network, 'bytesPerSecond') ?? 0)}/s`
+          : undefined,
     },
     { label: tExt('load.alive', {}), value: numberOf(characters, 'alive')?.toLocaleString() },
     { label: tExt('load.towns', {}), value: numberOf(world, 'towns')?.toLocaleString() },
     {
       label: tExt('load.memory', {}),
-      value: numberOf(process, 'workingSet') !== undefined ? formatBytes(numberOf(process, 'workingSet') ?? 0) : undefined,
+      value:
+        numberOf(process, 'workingSet') !== undefined ? formatBytes(numberOf(process, 'workingSet') ?? 0) : undefined,
     },
     { label: tExt('load.cores', {}), value: numberOf(process, 'cores')?.toFixed(2) },
   ];
 
   return (
     <div className='flex flex-col gap-4'>
-      {(load.isError || live.isError) && (
-        <Alert color='red'>{httpErrorToHuman(load.error ?? live.error)}</Alert>
-      )}
+      {(load.isError || live.isError) && <Alert color='red'>{httpErrorToHuman(load.error ?? live.error)}</Alert>}
       <div className='grid grid-cols-2 gap-3 md:grid-cols-4'>
         {tiles.map((tile) => (
           <div key={tile.label} className='rounded-md border border-[var(--mantine-color-default-border)] px-3 py-2'>
