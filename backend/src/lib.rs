@@ -10,8 +10,10 @@ use shared::{
 
 mod admin;
 mod meitou;
+mod modsettings;
 mod releases;
 mod routes;
+mod saves;
 mod share;
 mod updates;
 mod wings;
@@ -47,6 +49,13 @@ impl Extension for ExtensionStruct {
                 updates::run(&state).await
             })
             .await;
+        // archives the saves of servers with automatic backups on (see saves.rs)
+        builder
+            .add_task("meitou_save_backups", async |state| {
+                tokio::time::sleep(saves::TICK).await;
+                saves::run(&state).await
+            })
+            .await;
         builder
     }
 
@@ -63,9 +72,10 @@ impl Extension for ExtensionStruct {
                     ("read", "Allows viewing the server's live state, players, bans, chat, map, load, history, saves, mods and world settings."),
                     ("players", "Allows kicking, banning, unbanning, muting, unmuting and unsticking players."),
                     ("chat", "Allows announcing messages to every player."),
-                    ("world", "Allows saving the world and loading a save."),
+                    ("world", "Allows saving the world, loading or importing a save, choosing the save the next start runs, and holding the game speed, moving the clock and setting the weather."),
+                    ("backups", "Allows archiving, restoring, copying, renaming and deleting saves and their archives, and the automatic backups."),
                     ("console", "Allows running any server command (RCON), cheats and world edits included."),
-                    ("mods", "Allows changing the server's mod load order, adding Workshop mods, applying mod updates (with control.restart), the automatic updates and the public mod list link."),
+                    ("mods", "Allows changing the server's mod load order and mod settings, adding Workshop mods, applying mod updates (with control.restart), the automatic updates and the public mod list link."),
                     ("settings", "Allows changing the world settings (meitou.server.json)."),
                 ]),
             },

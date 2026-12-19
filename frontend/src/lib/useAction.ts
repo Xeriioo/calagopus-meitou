@@ -15,7 +15,7 @@ export default function useAction(serverUuid: string): Runner {
     try {
       const reply = await runAction(serverUuid, payload);
       // the dispatcher answers refusals in text ("no player matches ...") with a 200
-      const refused = /^(usage:|unknown|no |error|cannot|not )/i.test(reply.trim());
+      const refused = /^(usage:|unknown|no |error|cannot|not |refused)/i.test(reply.trim());
       addToast(refused ? reply : success, refused ? 'error' : 'success');
       queryClient.invalidateQueries({ queryKey: queryKey(serverUuid) });
       return !refused;

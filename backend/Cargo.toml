@@ -2,7 +2,7 @@
 name = "bzh_clem_meitou"
 description = "Run Meitou (Kenshi multiplayer) servers from the panel: live admin, players, chat, map, console, updates, mods and world settings."
 authors = ["clem"]
-version = "0.2.0"
+version = "0.3.0"
 edition = { workspace = true }
 
 [dependencies]
@@ -26,3 +26,4 @@ semver = { workspace = true }
 anyhow = { workspace = true }
 urlencoding = { workspace = true }
 rand = { workspace = true }
+futures-util = { workspace = true }

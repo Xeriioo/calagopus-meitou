@@ -24,6 +24,20 @@ pub const MODS_HISTORY: &str = "data/.meitou/mods-history.tsv";
 pub const AUTO_UPDATE: &str = "data/.meitou/auto-update.json";
 /// The public mod list link ([`crate::share::Share`]); empty when off.
 pub const SHARE: &str = "data/.meitou/share.json";
+/// Meitou's save root: one folder a save, holding `quick.save`.
+pub const SAVE_DIR: &str = "data/save";
+/// The file that makes a folder a save.
+pub const SAVE_MARKER: &str = "quick.save";
+/// Save archives made by the panel (`<stamp>__<kind>__<save>.tar.gz`) or uploaded.
+pub const BACKUP_DIR: &str = "data/.meitou/backups";
+/// Where an archive is unpacked before its save joins [`SAVE_DIR`].
+pub const RESTORE_DIR: &str = "data/.meitou/restore";
+/// What the next start runs: a save name (`--load`) or `@new` (`--new-game`); read once by `start.sh`.
+pub const START_SAVE: &str = "data/.meitou/start-save";
+/// Automatic backups of this server ([`crate::saves::Schedule`]).
+pub const BACKUP_SCHEDULE: &str = "data/.meitou/save-backups.json";
+/// Meitou's user config in the data folder: the mods' settings (`modSettings`) among others.
+pub const USER_CONFIG: &str = "data/meitou.user.json";
 
 pub const MAX_MODS: usize = 2048;
 pub const MAX_TEXT_FILE: u64 = 1024 * 1024;
@@ -86,9 +100,14 @@ pub struct InstalledMod {
     pub title: Option<String>,
     /// The `.info` file's `lastUpdate` (the mod's upload time as the copy knows it).
     pub last_update: Option<String>,
+    /// The code mod id of its `meitou.json`, the key of its settings in `meitou.user.json`.
+    pub code_id: Option<String>,
+    /// Whether the mod carries KenshiLua scripts (`scripts/init/*.lua`).
+    pub lua: bool,
 }
 
-/// The inventory `start.sh` writes: `source \t workshop id \t Name.mod \t title \t lastUpdate`.
+/// The inventory `start.sh` writes: `source \t workshop id \t Name.mod \t title \t lastUpdate`,
+/// then on newer eggs `\t code mod id \t lua` (`1` when it has scripts).
 pub fn parse_inventory(text: &str) -> Vec<InstalledMod> {
     let optional = |value: Option<&str>| {
         value
@@ -112,6 +131,8 @@ pub fn parse_inventory(text: &str) -> Vec<InstalledMod> {
                 workshop_id,
                 title: optional(fields.next()),
                 last_update: optional(fields.next()),
+                code_id: optional(fields.next()).filter(|id| valid_mod_id(id)),
+                lua: fields.next().is_some_and(|flag| flag.trim() == "1"),
             })
         })
         .take(MAX_MODS * 2)
@@ -144,24 +165,71 @@ pub fn clean_text(text: &str, max: usize) -> Result<String, String> {
     Ok(text.to_string())
 }
 
-/// A save name for `save` / `load`: letters, digits, spaces, `-`, `_` and `.`, quoted.
+/// A save folder name as Meitou accepts one (`SaveCatalog.ValidateName`): 1 to 80 characters, no
+/// path or control character, no leading or trailing dot or space, no reserved device name. A
+/// leading dot is refused too: the egg's own folders are hidden ones.
+pub fn validate_save_name(name: &str) -> Result<(), String> {
+    if name.is_empty() || name.chars().count() > 80 {
+        return Err("a save name must have 1 to 80 characters".into());
+    }
+    if name != name.trim() || name.starts_with('.') || name.ends_with('.') {
+        return Err("a save name cannot start or end with a space or a dot".into());
+    }
+    if name
+        .chars()
+        .any(|c| c.is_control() || "<>:\"/\\|?*".contains(c))
+    {
+        return Err("a save name cannot hold < > : \" / \\ | ? * or control characters".into());
+    }
+    let stem = name
+        .split('.')
+        .next()
+        .unwrap_or_default()
+        .to_ascii_uppercase();
+    let numbered = stem.len() == 4
+        && (stem.starts_with("COM") || stem.starts_with("LPT"))
+        && stem.as_bytes()[3].is_ascii_digit();
+    if matches!(stem.as_str(), "CON" | "PRN" | "AUX" | "NUL") || numbered {
+        return Err("this save name is reserved by the operating system".into());
+    }
+    Ok(())
+}
+
+/// A save name as one console argument, quoted when it holds spaces.
 pub fn save_argument(name: &str) -> Result<String, String> {
     let name = name.trim();
-    if name.is_empty() || name.len() > 64 {
-        return Err("a save name must have 1 to 64 characters".into());
-    }
-    if name.starts_with('.')
-        || !name
-            .chars()
-            .all(|c| c.is_alphanumeric() || matches!(c, ' ' | '-' | '_' | '.'))
-    {
-        return Err("a save name may only hold letters, digits, spaces, '-', '_' and '.'".into());
-    }
-    Ok(if name.contains(' ') {
+    validate_save_name(name)?;
+    Ok(if name.contains(char::is_whitespace) {
         format!("\"{name}\"")
     } else {
         name.to_string()
     })
+}
+
+/// Names the game picks itself: `quicksave`, `autosave<n>` and `shutdown` (the `stop` save).
+pub fn save_kind(name: &str) -> &'static str {
+    let lower = name.to_ascii_lowercase();
+    if lower == "quicksave" {
+        "quicksave"
+    } else if lower
+        .strip_prefix("autosave")
+        .is_some_and(|n| !n.is_empty() && n.chars().all(|c| c.is_ascii_digit()))
+    {
+        "autosave"
+    } else if lower == "shutdown" {
+        "shutdown"
+    } else if lower.starts_with("panel-") {
+        "panel"
+    } else {
+        "manual"
+    }
+}
+
+/// A code mod id (`meitou.json`: letters, digits, `. _ -`) or a Lua mod's `lua:<name>` key, as
+/// `meitou.user.json` keys them: one short line.
+pub fn valid_mod_id(id: &str) -> bool {
+    let bare = id.strip_prefix("lua:").unwrap_or(id);
+    !bare.trim().is_empty() && bare.chars().count() <= 128 && !bare.chars().any(char::is_control)
 }
 
 #[derive(Clone, Copy, Debug)]
@@ -407,6 +475,41 @@ mod tests {
         assert_eq!(mods[0].workshop_id.as_deref(), Some("1116463641"));
         assert_eq!(mods[1].source, "local");
         assert_eq!(mods[1].title, None);
+        assert_eq!(mods[1].code_id, None);
+        assert!(!mods[1].lua);
+
+        let code = parse_inventory("workshop\t1\tA.mod\tA\t\tcom.example.a\t1\n");
+        assert_eq!(code[0].code_id.as_deref(), Some("com.example.a"));
+        assert!(code[0].lua);
+    }
+
+    #[test]
+    fn save_names() {
+        assert!(validate_save_name("my world 2").is_ok());
+        assert!(validate_save_name("Clan d'Ayla").is_ok());
+        for bad in [
+            "",
+            " x",
+            "x ",
+            ".hidden",
+            "x.",
+            "a/b",
+            "a\\b",
+            "a:b",
+            "CON",
+            "lpt1.save",
+            "a\tb",
+        ] {
+            assert!(validate_save_name(bad).is_err(), "{bad:?}");
+        }
+        assert!(validate_save_name(&"x".repeat(81)).is_err());
+        assert_eq!(save_kind("autosave2"), "autosave");
+        assert_eq!(save_kind("autosave"), "manual");
+        assert_eq!(save_kind("QuickSave"), "quicksave");
+        assert_eq!(save_kind("shutdown"), "shutdown");
+        assert_eq!(save_kind("panel-backup"), "panel");
+        assert!(valid_mod_id("lua:My Mod"));
+        assert!(!valid_mod_id("lua:"));
     }
 
     #[test]
