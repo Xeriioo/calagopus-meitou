@@ -125,10 +125,3 @@ export const formatBytes = (bytes: number): string => {
   }
   return `${value.toFixed(unit === 0 ? 0 : 1)} ${units[unit]}`;
 };
-
-/** The installed copy's `lastUpdate` is older than the Workshop's upload, by more than an hour. */
-export const workshopNewer = (lastUpdate: string | null, timeUpdated: number | null): boolean => {
-  if (!lastUpdate || !timeUpdated) return false;
-  const local = Date.parse(lastUpdate);
-  return Number.isFinite(local) && timeUpdated * 1000 - local > 60 * 60 * 1000;
-};

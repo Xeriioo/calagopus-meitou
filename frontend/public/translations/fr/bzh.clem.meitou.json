@@ -12,7 +12,12 @@
       "cancel": "Annuler",
       "save": "Enregistrer"
     },
-    "states": { "offline": "Arrêté", "starting": "Démarrage", "stopping": "Arrêt en cours", "running": "En ligne" },
+    "states": {
+      "offline": "Arrêté",
+      "starting": "Démarrage",
+      "stopping": "Arrêt en cours",
+      "running": "En ligne"
+    },
     "stats": {
       "state": "État",
       "players": "Joueurs en ligne",
@@ -28,7 +33,10 @@
       "button": "Redémarrer",
       "sent": "Redémarrage du serveur."
     },
-    "world": { "save": "Sauvegarder le monde", "saved": "Monde sauvegardé." },
+    "world": {
+      "save": "Sauvegarder le monde",
+      "saved": "Monde sauvegardé."
+    },
     "tabs": {
       "players": "Joueurs",
       "chat": "Chat",
@@ -101,7 +109,11 @@
       "placeholder": "Annonce à tous les joueurs…",
       "announce": "Annoncer",
       "sent": "Annonce envoyée.",
-      "channels": { "global": "Global", "faction": "Faction", "local": "Local" }
+      "channels": {
+        "global": "Global",
+        "faction": "Faction",
+        "local": "Local"
+      }
     },
     "console": {
       "title": "Console du serveur",
@@ -126,7 +138,11 @@
       "search": "Chercher noms, factions et événements",
       "filter": "Filtrer",
       "reset": "Réinitialiser",
-      "columns": { "character": "Personnage", "event": "Événement", "when": "Quand" },
+      "columns": {
+        "character": "Personnage",
+        "event": "Événement",
+        "when": "Quand"
+      },
       "empty": "Aucun événement correspondant.",
       "newer": "Plus récents",
       "older": "Plus anciens"
@@ -157,13 +173,16 @@
       "copy": "Copier la liste",
       "copied": "Liste des mods copiée, avec les liens Workshop.",
       "notInstalled": "Non installé",
-      "update": "Mise à jour",
+      "update": "Mise à jour en attente",
       "available": "Installés, non activés ({count})",
       "search": "Chercher un mod",
       "noneAvailable": "Aucun autre mod installé.",
-      "source": { "workshop": "Workshop", "local": "Local" },
+      "source": {
+        "workshop": "Workshop",
+        "local": "Local"
+      },
       "add": "Activer",
-      "newMods": "Les nouveaux mods viennent de l'installation Kenshi partagée par tous les serveurs Meitou ; la liste est lue au démarrage du serveur.",
+      "newMods": "Les mods installés viennent de l'install Kenshi partagée par tous les serveurs Meitou. Ajoute un nouveau mod du Workshop par son lien dans Mises à jour du Workshop : il est téléchargé et activé au prochain démarrage.",
       "saved": "Ordre de chargement enregistré."
     },
     "settings": {
@@ -203,7 +222,10 @@
           "label": "Zone PvP",
           "hint": "Groupes de biomes où les factions se battent et volent sans guerre (séparés par des virgules), ou off."
         },
-        "mutualWar": { "label": "Guerre mutuelle", "hint": "Une guerre doit être déclarée par les deux factions." },
+        "mutualWar": {
+          "label": "Guerre mutuelle",
+          "hint": "Une guerre doit être déclarée par les deux factions."
+        },
         "noSparring": {
           "label": "Pas de combats amicaux",
           "hint": "Les clans ne peuvent pas s'inviter à se battre jusqu'au KO."
@@ -244,7 +266,10 @@
           "label": "Taille de la faction coop",
           "hint": "Mode coop : limite de personnages de la faction partagée."
         },
-        "coopSquadSize": { "label": "Taille d'escouade coop", "hint": "Mode coop : membres maximum par escouade." },
+        "coopSquadSize": {
+          "label": "Taille d'escouade coop",
+          "hint": "Mode coop : membres maximum par escouade."
+        },
         "coopMaxSquads": {
           "label": "Escouades coop",
           "hint": "Mode coop : nombre maximal d'escouades de la faction partagée."
@@ -257,7 +282,10 @@
           "label": "Soin des lits",
           "hint": "Multiplicateur du bonus de soin des lits (1 : celui du jeu)."
         },
-        "bedrollHealRate": { "label": "Soin des sacs de couchage", "hint": "La même chose pour les lits de camp." },
+        "bedrollHealRate": {
+          "label": "Soin des sacs de couchage",
+          "hint": "La même chose pour les lits de camp."
+        },
         "learnInPlace": {
           "label": "Apprendre sur place",
           "hint": "Plans et cartes se lisent là où ils sont, pour la faction du lecteur."
@@ -330,7 +358,10 @@
           "label": "Déplacement libre des bâtiments",
           "hint": "L'outil de chaque client suit son propre réglage de distance de déplacement."
         },
-        "noCameraLeash": { "label": "Caméra libre", "hint": "La caméra des joueurs peut quitter leur propre faction." },
+        "noCameraLeash": {
+          "label": "Caméra libre",
+          "hint": "La caméra des joueurs peut quitter leur propre faction."
+        },
         "localHiddenSlots": {
           "label": "Équipement masqué : sa faction",
           "hint": "Seule la faction du porteur voit l'équipement comme masqué."
@@ -343,7 +374,10 @@
           "label": "Portée du chat local",
           "hint": "Distance de portée d'un message Local, en unités du monde."
         },
-        "noVoice": { "label": "Pas de chat vocal", "hint": "Désactive le chat vocal de proximité." },
+        "noVoice": {
+          "label": "Pas de chat vocal",
+          "hint": "Désactive le chat vocal de proximité."
+        },
         "voiceRadius": {
           "label": "Portée de la voix",
           "hint": "Distance de portée de la voix de proximité, en unités du monde."
@@ -353,6 +387,56 @@
           "hint": "Ne met pas en avant dans le chat les joueurs portant une arme de qualité Meitou."
         }
       }
+    },
+    "updates": {
+      "title": "Mises à jour du Workshop",
+      "loading": "Chargement…",
+      "notTracking": "Réinstalle le serveur avec l'egg actuel pour télécharger les mises à jour du Workshop à chaque démarrage (SteamCMD) ; d'ici là, les versions installées ne sont pas suivies.",
+      "upToDate": "Tous les mods du Workshop activés sont à jour.",
+      "waiting": "{count} mise(s) à jour et {added} nouveau(x) mod(s) attendent le prochain démarrage.",
+      "neverChecked": "Pas encore vérifié automatiquement.",
+      "outcome": {
+        "up-to-date": "Dernière vérification automatique {when} : à jour.",
+        "restarted": "Dernière vérification automatique {when} : serveur redémarré pour la mise à jour.",
+        "waiting-for-players": "Dernière vérification automatique {when} : en attente d'un serveur vide ({detail}).",
+        "offline": "Dernière vérification automatique {when} : serveur arrêté, les mises à jour s'appliqueront au prochain démarrage.",
+        "disabled": "Les mises à jour automatiques sont désactivées.",
+        "error": "La dernière vérification automatique ({when}) a échoué : {detail}"
+      },
+      "restartNow": "Redémarrer et mettre à jour",
+      "applyNext": "Appliquer au prochain démarrage",
+      "restarted": "Redémarrage : le monde est sauvegardé, puis les mods sont téléchargés.",
+      "atNextStart": "Les mises à jour seront téléchargées au prochain démarrage.",
+      "new": "nouveau",
+      "queued": "En file",
+      "auto": "Mettre à jour automatiquement",
+      "autoHint": "Quand des mises à jour attendent et que personne n'est connecté, le serveur est sauvegardé puis redémarré. Steam met à jour les mods des joueurs tout seul : un serveur en retard les refuse.",
+      "interval": "Vérifier toutes les",
+      "minutes": "{count} minutes",
+      "hours": "{count} h",
+      "addLabel": "Ajouter un mod du Workshop",
+      "addHint": "Lien ou identifiant d'un objet Kenshi du Workshop. Téléchargé et ajouté à la fin de l'ordre de chargement au prochain démarrage.",
+      "add": "Ajouter",
+      "added": "{title} sera ajouté au prochain démarrage.",
+      "showHistory": "Historique ({count})",
+      "hideHistory": "Masquer l'historique",
+      "kind": {
+        "updated": "Mis à jour",
+        "added": "Ajouté",
+        "failed": "Échec"
+      }
+    },
+    "share": {
+      "title": "Liste publique des mods",
+      "hint": "Une page que les joueurs ouvrent sans compte sur le panel : l'ordre de chargement avec un lien Steam par mod, le total à télécharger et le mods.cfg du serveur. Toute personne qui a le lien peut la voir ; génère un nouveau lien pour couper l'ancien.",
+      "enabled": "Partager la liste des mods",
+      "link": "Lien",
+      "copy": "Copier",
+      "copied": "Lien copié.",
+      "open": "Ouvrir",
+      "renew": "Nouveau lien",
+      "address": "Adresse affichée",
+      "addressHint": "Ce que les joueurs saisissent pour rejoindre. Vide : {address}."
     }
   }
 }

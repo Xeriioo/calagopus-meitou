@@ -11,23 +11,36 @@ import Alert from '@/elements/feedback/Alert.tsx';
 import Spinner from '@/elements/feedback/Spinner.tsx';
 import TextInput from '@/elements/input/TextInput.tsx';
 import { useToast } from '@/providers/ToastProvider.tsx';
-import { type InstalledMod, getMods, queryKey, saveMods } from '../api.ts';
-import { workshopNewer } from '../fields.ts';
+import { type InstalledMod, getModUpdates, getMods, queryKey, saveMods } from '../api.ts';
 import { useExtTranslations } from '../translations.ts';
+import ModUpdatesCard from './ModUpdatesCard.tsx';
+import ShareCard from './ShareCard.tsx';
 
 const workshopUrl = (id: string) => `https://steamcommunity.com/sharedfiles/filedetails/?id=${id}`;
 
 interface Props {
   serverUuid: string;
   canEdit: boolean;
+  canRestart: boolean;
+  running: boolean;
   onRestartRequired: () => void;
 }
 
-export default function ModsTab({ serverUuid, canEdit, onRestartRequired }: Props) {
+export default function ModsTab({ serverUuid, canEdit, canRestart, running, onRestartRequired }: Props) {
   const { t: tExt } = useExtTranslations();
   const { addToast } = useToast();
   const queryClient = useQueryClient();
   const query = useQuery({ queryKey: queryKey(serverUuid, 'mods'), queryFn: () => getMods(serverUuid) });
+  // same query as the updates card: tells which enabled mods wait for a Workshop update
+  const updates = useQuery({
+    queryKey: queryKey(serverUuid, 'mods', 'updates'),
+    queryFn: () => getModUpdates(serverUuid),
+    refetchInterval: 60_000,
+  });
+  const waiting = useMemo(
+    () => new Set((updates.data?.pending ?? []).filter((item) => item.kind === 'update').map((item) => item.id)),
+    [updates.data],
+  );
   const [order, setOrder] = useState<string[] | null>(null);
   const [search, setSearch] = useState('');
   const [saving, setSaving] = useState(false);
@@ -63,10 +76,11 @@ export default function ModsTab({ serverUuid, canEdit, onRestartRequired }: Prop
     (mod.workshop?.title ?? mod.title ?? '').toLowerCase().includes(needle);
   const available = [...byEntry.values()].filter((mod) => !enabled.includes(mod.entry) && matches(mod));
   const missing = enabled.filter((entry) => !byEntry.has(entry));
-  const outdated = enabled.filter((entry) => {
-    const mod = byEntry.get(entry);
-    return mod ? workshopNewer(mod.last_update, mod.workshop?.time_updated ?? null) : false;
-  });
+  const titleOf = (id: string) => {
+    for (const mod of byEntry.values())
+      if (mod.workshop_id === id) return mod.workshop?.title ?? mod.title ?? mod.entry;
+    return undefined;
+  };
 
   const move = (index: number, by: number) =>
     setOrder((current) => {
@@ -134,11 +148,14 @@ export default function ModsTab({ serverUuid, canEdit, onRestartRequired }: Prop
           {tExt('mods.missing', { mods: missing.join(', ') })}
         </Alert>
       )}
-      {outdated.length > 0 && (
-        <Alert color='yellow' title={tExt('mods.outdatedTitle', {})}>
-          {tExt('mods.outdated', { count: String(outdated.length) })}
-        </Alert>
-      )}
+
+      <ModUpdatesCard
+        serverUuid={serverUuid}
+        canEdit={canEdit}
+        canRestart={canRestart}
+        running={running}
+        titleOf={titleOf}
+      />
 
       <div className='grid gap-4 xl:grid-cols-2'>
         <TitleCard
@@ -166,13 +183,17 @@ export default function ModsTab({ serverUuid, canEdit, onRestartRequired }: Prop
           <ol className='flex max-h-[36rem] flex-col divide-y divide-[var(--mantine-color-default-border)] overflow-y-auto'>
             {enabled.map((entry, index) => {
               const mod = byEntry.get(entry);
-              const stale = mod ? workshopNewer(mod.last_update, mod.workshop?.time_updated ?? null) : false;
+              const stale = !!mod?.workshop_id && waiting.has(mod.workshop_id);
               return (
                 <li key={entry} className='flex items-center gap-2 py-1.5'>
                   <span className='w-8 shrink-0 text-right font-mono text-xs opacity-50'>{index + 1}</span>
                   <div className='min-w-0 flex-1'>{label(entry)}</div>
                   {!mod && <Badge color='red'>{tExt('mods.notInstalled', {})}</Badge>}
-                  {stale && <Badge color='yellow'>{tExt('mods.update', {})}</Badge>}
+                  {stale && (
+                    <Badge size='xs' variant='light' color='blue'>
+                      {tExt('mods.update', {})}
+                    </Badge>
+                  )}
                   {canEdit && (
                     <div className='flex shrink-0 gap-0.5'>
                       <ActionIcon variant='subtle' color='gray' disabled={index === 0} onClick={() => move(index, -1)}>
@@ -234,6 +255,8 @@ export default function ModsTab({ serverUuid, canEdit, onRestartRequired }: Prop
           <p className='mt-3 text-xs opacity-60'>{tExt('mods.newMods', {})}</p>
         </TitleCard>
       </div>
+
+      <ShareCard serverUuid={serverUuid} canEdit={canEdit} />
     </div>
   );
 }

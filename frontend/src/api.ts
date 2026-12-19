@@ -235,3 +235,84 @@ export const installVersion = async (serverUuid: string, tag: string) => {
     start_on_completion: false,
   });
 };
+
+const pendingSchema = z.object({
+  id: z.string(),
+  title: z.string().nullable(),
+  kind: z.enum(['update', 'add']),
+  installed: z.number().nullable(),
+  workshop: z.number().nullable(),
+});
+
+const modHistorySchema = z.object({
+  at: z.number(),
+  id: z.string(),
+  kind: z.string(),
+  previous: z.number().nullable(),
+  current: z.number().nullable(),
+});
+
+const autoUpdateSchema = z.object({ enabled: z.boolean(), interval_minutes: z.number() });
+
+const updatesSchema = z.object({
+  pending: z.array(pendingSchema),
+  queued: z.array(z.string()),
+  history: z.array(modHistorySchema),
+  auto_update: autoUpdateSchema,
+  last_check: z
+    .object({
+      at: z.string(),
+      pending: z.number(),
+      outcome: z.string(),
+      detail: z.string().nullable(),
+    })
+    .nullable(),
+  tracking: z.boolean(),
+});
+
+export type PendingMod = z.infer<typeof pendingSchema>;
+export type ModHistoryEntry = z.infer<typeof modHistorySchema>;
+export type AutoUpdate = z.infer<typeof autoUpdateSchema>;
+export type ModUpdates = z.infer<typeof updatesSchema>;
+
+export const getModUpdates = async (serverUuid: string): Promise<ModUpdates> => {
+  const { data } = await axiosInstance.get(`${apiBase(serverUuid)}/mods/updates`);
+  return updatesSchema.parse(data);
+};
+
+export const saveAutoUpdate = async (serverUuid: string, settings: AutoUpdate): Promise<AutoUpdate> => {
+  const { data } = await axiosInstance.put(`${apiBase(serverUuid)}/mods/auto-update`, settings);
+  return autoUpdateSchema.parse(data);
+};
+
+export const updateModsNow = async (serverUuid: string): Promise<{ restarted: boolean }> => {
+  const { data } = await axiosInstance.post(`${apiBase(serverUuid)}/mods/update`, {});
+  return z.object({ restarted: z.boolean() }).parse(data);
+};
+
+export const addWorkshopMod = async (serverUuid: string, item: string): Promise<{ id: string; title: string }> => {
+  const { data } = await axiosInstance.post(`${apiBase(serverUuid)}/mods/workshop`, { item });
+  return z.object({ id: z.string(), title: z.string() }).parse(data);
+};
+
+const shareSchema = z.object({
+  enabled: z.boolean(),
+  path: z.string().nullable(),
+  address: z.string(),
+  default_address: z.string().nullable(),
+});
+
+export type ShareLink = z.infer<typeof shareSchema>;
+
+export const getShare = async (serverUuid: string): Promise<ShareLink> => {
+  const { data } = await axiosInstance.get(`${apiBase(serverUuid)}/share`);
+  return shareSchema.parse(data);
+};
+
+export const saveShare = async (
+  serverUuid: string,
+  payload: { enabled: boolean; regenerate?: boolean; address: string },
+): Promise<ShareLink> => {
+  const { data } = await axiosInstance.put(`${apiBase(serverUuid)}/share`, payload);
+  return shareSchema.parse(data);
+};

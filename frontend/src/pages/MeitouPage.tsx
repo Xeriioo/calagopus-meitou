@@ -259,7 +259,13 @@ export default function MeitouPage() {
               </>
             )}
             <Tabs.Panel value='mods'>
-              <ModsTab serverUuid={serverUuid} canEdit={canMods} onRestartRequired={() => setRestartRequired(true)} />
+              <ModsTab
+                serverUuid={serverUuid}
+                canEdit={canMods}
+                canRestart={canRestart}
+                running={running}
+                onRestartRequired={() => setRestartRequired(true)}
+              />
             </Tabs.Panel>
             <Tabs.Panel value='settings'>
               <SettingsTab
