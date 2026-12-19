@@ -7,6 +7,7 @@ use serde::{Deserialize, Serialize};
 use shared::{
     State,
     models::{
+        CreatableModel,
         server::Server,
         server_activity::{CreateServerActivityOptions, ServerActivity},
     },
