@@ -82,7 +82,7 @@ impl<'w, 'a> Admin<'w, 'a> {
             return Err(unavailable("invalid admin path"));
         }
         let mut request = format!(
-            "{method} {path_and_query} HTTP/1.0\r\nHost: 127.0.0.1:{port}\r\nAuthorization: {auth}\r\nAccept: */*\r\nUser-Agent: Calagopus-Meitou\r\n",
+            "{method} {path_and_query} HTTP/1.0\r\nHost: 127.0.0.1:{port}\r\nAuthorization: {auth}\r\nAccept: */*\r\nConnection: close\r\nUser-Agent: Calagopus-Meitou\r\n",
             port = self.port,
             auth = self.authorization,
         );
@@ -107,11 +107,20 @@ impl<'w, 'a> Admin<'w, 'a> {
                 .map_err(|err| std::io::Error::other(anyhow::Error::from(err)))?;
             tunnel.write_all(&bytes).await?;
             tunnel.flush().await?;
+            // the tunnel does not always report the server closing the connection, so stop as
+            // soon as the answer is complete instead of waiting for the end of the stream
             let mut raw = Vec::new();
-            (&mut tunnel)
-                .take(MAX_RESPONSE as u64 + 1)
-                .read_to_end(&mut raw)
-                .await?;
+            let mut chunk = vec![0u8; 64 * 1024];
+            loop {
+                let read = tunnel.read(&mut chunk).await?;
+                if read == 0 {
+                    break;
+                }
+                raw.extend_from_slice(&chunk[..read]);
+                if raw.len() > MAX_RESPONSE || response_complete(&raw) {
+                    break;
+                }
+            }
             Ok::<_, std::io::Error>(raw)
         };
         let raw = match tokio::time::timeout(REQUEST_TIMEOUT, exchange).await {
@@ -156,6 +165,40 @@ fn checked(response: Response) -> Result<Response, AdminError> {
             response.text().chars().take(200).collect::<String>()
         ))),
     }
+}
+
+/// Whether `raw` holds a whole answer: headers plus `Content-Length` bytes, or a chunked body up
+/// to its last chunk. Answers without either end with the connection.
+pub fn response_complete(raw: &[u8]) -> bool {
+    let Some(split) = raw.windows(4).position(|window| window == b"\r\n\r\n") else {
+        return false;
+    };
+    let Ok(head) = std::str::from_utf8(&raw[..split]) else {
+        return false;
+    };
+    let body = &raw[split + 4..];
+    let mut chunked = false;
+    for line in head.lines().skip(1) {
+        let Some((name, value)) = line.split_once(':') else {
+            continue;
+        };
+        let (name, value) = (name.trim(), value.trim());
+        if name.eq_ignore_ascii_case("content-length") {
+            return value
+                .parse::<usize>()
+                .is_ok_and(|length| body.len() >= length);
+        }
+        if name.eq_ignore_ascii_case("transfer-encoding")
+            && value.to_ascii_lowercase().contains("chunked")
+        {
+            chunked = true;
+        }
+    }
+    let status_without_body = head
+        .split_whitespace()
+        .nth(1)
+        .is_some_and(|status| status == "204" || status == "304" || status.starts_with('1'));
+    status_without_body || (chunked && body.ends_with(b"0\r\n\r\n"))
 }
 
 /// Splits an HTTP/1.x answer into status, content type and body (decoding a chunked body too).
@@ -236,6 +279,22 @@ mod tests {
         assert_eq!(chunked.body, b"Wikipedia");
 
         let unauthorized = parse_response(b"HTTP/1.1 401 Unauthorized\r\n\r\n").unwrap();
+        assert!(response_complete(
+            b"HTTP/1.1 404 Not Found\r\nContent-Length: 0\r\n\r\n"
+        ));
+        assert!(!response_complete(
+            b"HTTP/1.1 200 OK\r\nContent-Length: 5\r\n\r\nab"
+        ));
+        assert!(response_complete(
+            b"HTTP/1.1 200 OK\r\ncontent-length: 2\r\n\r\n[]"
+        ));
+        assert!(!response_complete(
+            b"HTTP/1.1 200 OK\r\nTransfer-Encoding: chunked\r\n\r\n4\r\nWiki\r\n"
+        ));
+        assert!(response_complete(
+            b"HTTP/1.1 200 OK\r\nTransfer-Encoding: chunked\r\n\r\n4\r\nWiki\r\n0\r\n\r\n"
+        ));
+        assert!(!response_complete(b"HTTP/1.1 200 OK\r\n"));
         assert_eq!(unauthorized.status, 401);
         assert!(unauthorized.body.is_empty());
         assert!(parse_response(b"garbage").is_none());
