@@ -44,8 +44,161 @@
       "load": "Charge",
       "history": "Historique",
       "console": "Console",
+      "saves": "Sauvegardes",
       "mods": "Mods",
       "settings": "Réglages du monde"
+    },
+    "worldControls": {
+      "title": "Horloge du monde",
+      "speed": "Vitesse du jeu",
+      "speedHint": "Imposée par-dessus les votes des joueurs et la pause serveur vide, jusqu'à ce que Auto la rende. Non sauvegardée : un redémarrage revient à Auto.",
+      "speedSet": "Vitesse du jeu : {speed}.",
+      "speeds": { "pause": "Pause", "auto": "Auto" },
+      "time": "Avancer l'horloge",
+      "hours": "+{count} h",
+      "go": "Aller",
+      "timeHint": "hh:mm avance jusqu'à la prochaine heure indiquée. L'horloge ne recule jamais.",
+      "timeMoved": "L'horloge a avancé.",
+      "weather": "Météo partout",
+      "weatherPick": "Choisir une météo…",
+      "weatherSet": "Météo appliquée.",
+      "weathers": {
+        "off": "Normale (celle du calendrier)",
+        "none": "Dégagée",
+        "dust": "Tempête de poussière",
+        "acid": "Pluie acide"
+      }
+    },
+    "saves": {
+      "title": "Sauvegardes ({count}, {size})",
+      "empty": "Pas encore de sauvegarde : le serveur sauvegarde le monde toutes les 10 minutes de jeu et à l'arrêt.",
+      "hint": "Les sauvegardes sont dans data/save. La plus récente est celle que reprend un démarrage. Les autosaves tournent entre autosave0 et autosave2 ; shutdown est écrite à l'arrêt du serveur.",
+      "saveAs": "Sauvegarder sous…",
+      "snapshot": "Archiver le monde maintenant",
+      "newest": "la plus récente",
+      "nextStart": "prochain démarrage",
+      "backupMade": "Archive de sécurité : {file}",
+      "columns": {
+        "save": "Sauvegarde",
+        "modified": "Sauvegardée",
+        "size": "Taille",
+        "actions": "Actions",
+        "archive": "Archive",
+        "created": "Créée"
+      },
+      "kinds": {
+        "quicksave": "Rapide",
+        "autosave": "Auto",
+        "shutdown": "À l'arrêt",
+        "panel": "Panel",
+        "manual": "Nommée"
+      },
+      "backupKinds": {
+        "manual": "Manuelle",
+        "auto": "Automatique",
+        "before-load": "Avant un chargement",
+        "before-restore": "Avant une restauration",
+        "before-delete": "Avant une suppression",
+        "upload": "Envoyée"
+      },
+      "actions": {
+        "load": "Charger maintenant",
+        "import": "Importer dans un monde neuf…",
+        "startWith": "Démarrer avec cette sauvegarde la prochaine fois",
+        "backup": "Archiver",
+        "download": "Télécharger",
+        "duplicate": "Dupliquer…",
+        "rename": "Renommer…",
+        "delete": "Supprimer…"
+      },
+      "next": {
+        "title": "Prochain démarrage",
+        "newWorld": "Le prochain démarrage crée un nouveau monde. Les sauvegardes sont conservées.",
+        "load": "Le prochain démarrage charge {save}.",
+        "continue": "Le prochain démarrage reprend la sauvegarde la plus récente, {save}.",
+        "fresh": "Aucune sauvegarde : le prochain démarrage crée un nouveau monde.",
+        "unsupported": "Réinstalle le serveur avec l'egg actuel pour choisir la sauvegarde du prochain démarrage.",
+        "choose": "Au prochain démarrage",
+        "hint": "Utilisé une fois, puis retour à la plus récente. Un nouveau monde permet de changer de mode de jeu.",
+        "optionNewest": "La sauvegarde la plus récente",
+        "optionNew": "Un nouveau monde"
+      },
+      "backups": {
+        "title": "Archives ({count}, {size})",
+        "empty": "Pas encore d'archive.",
+        "hint": "Les archives sont gardées dans data/.meitou/backups, sur l'espace disque du serveur, et partent aussi dans les sauvegardes serveur du panel. Télécharge-les pour en garder une copie ailleurs.",
+        "upload": "Envoyer une archive de sauvegarde",
+        "uploaded": "{file} envoyée : restaure-la pour l'utiliser.",
+        "badArchive": "Envoie une archive .zip, .7z, .tar, .tar.gz, .tar.xz ou .tar.zst d'un dossier de sauvegarde.",
+        "restore": "Restaurer…"
+      },
+      "schedule": {
+        "title": "Sauvegardes automatiques",
+        "enabled": "Archiver le monde automatiquement",
+        "hint": "Quand des joueurs sont dans le monde, il est d'abord sauvegardé ; un monde inactif ou arrêté n'est archivé que si sa dernière sauvegarde a changé.",
+        "interval": "Toutes les",
+        "keep": "Archives automatiques gardées",
+        "saveFirst": "Sauvegarder d'abord le monde en cours",
+        "days": "{count} jour(s)",
+        "never": "Pas encore de sauvegarde automatique.",
+        "outcome": {
+          "backed-up": "Dernière sauvegarde automatique {when} : {detail}.",
+          "unchanged": "Dernière vérification {when} : rien n'a changé depuis la dernière archive.",
+          "no-save": "Dernière vérification {when} : pas encore de sauvegarde à archiver.",
+          "error": "La sauvegarde automatique du {when} a échoué : {detail}"
+        }
+      },
+      "dialogs": {
+        "saveTitle": "Sauvegarder le monde",
+        "name": "Nom de la sauvegarde",
+        "saveHint": "Vide : la sauvegarde rapide. Un nouveau nom crée une nouvelle sauvegarde à côté des autres.",
+        "loadTitle": "Charger {save} ?",
+        "importTitle": "Importer {save} dans un monde neuf ?",
+        "loadBody": "Tous les joueurs reviennent à cette sauvegarde. Ce qui s'est passé depuis la dernière sauvegarde est perdu.",
+        "importBody": "Démarre un monde neuf et y reprend les factions des joueurs de la sauvegarde, avec ce que gardent les cases ci-dessous.",
+        "backupFirst": "Sauvegarder et archiver d'abord le monde actuel",
+        "duplicateTitle": "Dupliquer {save}",
+        "renameTitle": "Renommer {save}",
+        "newName": "Nouveau nom",
+        "deleteTitle": "Supprimer {save} ?",
+        "deleteBody": "Le dossier de la sauvegarde est retiré de data/save.",
+        "archiveFirst": "L'archiver d'abord",
+        "restoreTitle": "Restaurer {file}",
+        "restoreAs": "Restaurer sous",
+        "restoreHint": "Le nom du dossier dans data/save. Charge-la, ou choisis-la pour le prochain démarrage, pour y jouer.",
+        "overwrite": "Remplacer une sauvegarde de ce nom (archivée d'abord ; le serveur doit être arrêté)",
+        "deleteBackupTitle": "Supprimer {file} ?",
+        "deleteBackupBody": "L'archive est supprimée définitivement."
+      },
+      "importOptions": {
+        "reset_positions": "Ramener chaque personnage joueur au départ de sa faction",
+        "no_buildings": "Ne pas reprendre les bâtiments des joueurs",
+        "no_research": "Ne pas reprendre la recherche",
+        "no_dead_npcs": "Ramener les personnages uniques morts",
+        "no_relations": "Ne pas reprendre les relations entre factions"
+      }
+    },
+    "modSettings": {
+      "title": "Réglages des mods",
+      "hint": "Valeurs que le serveur garde pour ses mods de code et Lua (data/meitou.user.json). Un réglage absent est à la valeur par défaut du mod. Les noms viennent du mod : vois sa page ou ses réglages en jeu.",
+      "reinstall": "Réinstalle le serveur avec l'egg actuel et démarre-le une fois pour lister ses mods de code et Lua.",
+      "stopFirst": "Arrête le serveur pour les modifier : il réécrit le fichier en se fermant.",
+      "none": "Aucun mod de code ou Lua, et aucune valeur gardée.",
+      "kinds": { "code": "Code", "lua": "Lua" },
+      "disabled": "non activé",
+      "unknown": "non installé",
+      "count": "{count} réglé(s)",
+      "presets": "Préréglages : {names}",
+      "defaults": "Tous les réglages par défaut.",
+      "key": "Réglage",
+      "value": "Valeur",
+      "remove": "Revenir à la valeur par défaut",
+      "codeHint": "Valeurs telles que le mod les écrit : true ou false, nombres avec un point (1.5), ou le nom de l'option.",
+      "luaHint": "Les valeurs Lua sont typées : oui/non, nombre ou texte.",
+      "luaTypes": { "b": "Oui/non", "n": "Nombre", "s": "Texte" },
+      "add": "Ajouter un réglage",
+      "reset": "Tout par défaut",
+      "saved": "Réglages des mods enregistrés. Ils s'appliquent au prochain démarrage."
     },
     "update": {
       "title": "Version",
@@ -119,7 +272,11 @@
       "title": "Console du serveur",
       "hint": "Commandes de la console serveur (RCON), triches et modifications du monde comprises. Tape help pour la liste.",
       "run": "Exécuter",
-      "noReply": "(pas de réponse)"
+      "noReply": "(pas de réponse)",
+      "showCommands": "Commandes",
+      "hideCommands": "Masquer les commandes",
+      "commands": "Commandes",
+      "filter": "Filtrer les commandes"
     },
     "map": {
       "alt": "Carte du monde",
@@ -404,7 +561,7 @@
       "startupReadOnly": "Ton compte ne peut pas modifier les variables de démarrage.",
       "modeChange": {
         "title": "Il faut un nouveau monde",
-        "description": "Un monde garde le mode dans lequel il a été créé. Pour jouer en mode {mode}, renomme ou supprime le dossier data/save dans Fichiers avant le prochain démarrage : le serveur crée alors un nouveau monde dans ce mode."
+        "description": "Un monde garde le mode dans lequel il a été créé. Pour jouer en mode {mode}, choisis « Un nouveau monde » pour le prochain démarrage dans l'onglet Sauvegardes : le serveur crée alors un nouveau monde dans ce mode, et les anciennes sauvegardes restent."
       },
       "modes": {
         "clans": "clans",

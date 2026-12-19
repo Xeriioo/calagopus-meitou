@@ -1,5 +1,6 @@
 import {
   faArrowsRotate,
+  faBoxArchive,
   faChartLine,
   faClockRotateLeft,
   faComments,
@@ -33,8 +34,10 @@ import LoadTab from '../components/LoadTab.tsx';
 import MapTab from '../components/MapTab.tsx';
 import ModsTab from '../components/ModsTab.tsx';
 import PlayersTab from '../components/PlayersTab.tsx';
+import SavesTab from '../components/SavesTab.tsx';
 import SettingsTab from '../components/SettingsTab.tsx';
 import UpdateCard from '../components/UpdateCard.tsx';
+import WorldControls from '../components/WorldControls.tsx';
 import useAction from '../lib/useAction.ts';
 import { useExtTranslations } from '../translations.ts';
 
@@ -51,18 +54,33 @@ export default function MeitouPage() {
   const [restarting, setRestarting] = useState(false);
   const [saving, setSaving] = useState(false);
 
-  const [canPlayers, canChat, canWorld, canConsole, canMods, canSettings, canRestart, canStartup, canInstall] =
-    useServerPermissions([
-      'meitou.players',
-      'meitou.chat',
-      'meitou.world',
-      'meitou.console',
-      'meitou.mods',
-      'meitou.settings',
-      'control.restart',
-      'startup.update',
-      'settings.install',
-    ]);
+  const [
+    canPlayers,
+    canChat,
+    canWorld,
+    canBackups,
+    canConsole,
+    canMods,
+    canSettings,
+    canRestart,
+    canStartup,
+    canInstall,
+    canDownload,
+    canUpload,
+  ] = useServerPermissions([
+    'meitou.players',
+    'meitou.chat',
+    'meitou.world',
+    'meitou.backups',
+    'meitou.console',
+    'meitou.mods',
+    'meitou.settings',
+    'control.restart',
+    'startup.update',
+    'settings.install',
+    'files.read-content',
+    'files.create',
+  ]);
 
   const overviewQuery = useQuery({
     queryKey: queryKey(serverUuid),
@@ -203,7 +221,7 @@ export default function MeitouPage() {
 
         <UpdateCard serverUuid={serverUuid} overview={overview} canInstall={canStartup && canInstall} />
 
-        <Tabs defaultValue={running ? 'players' : 'mods'} keepMounted={false}>
+        <Tabs defaultValue={running ? 'players' : 'saves'} keepMounted={false}>
           <Tabs.List className='flex-nowrap overflow-x-auto'>
             <Tabs.Tab value='players' disabled={!running} leftSection={<FontAwesomeIcon icon={faUsers} />}>
               {tExt('tabs.players', {})}
@@ -213,6 +231,9 @@ export default function MeitouPage() {
             </Tabs.Tab>
             <Tabs.Tab value='map' disabled={!running} leftSection={<FontAwesomeIcon icon={faMap} />}>
               {tExt('tabs.map', {})}
+            </Tabs.Tab>
+            <Tabs.Tab value='saves' leftSection={<FontAwesomeIcon icon={faBoxArchive} />}>
+              {tExt('tabs.saves', {})}
             </Tabs.Tab>
             <Tabs.Tab value='load' disabled={!running} leftSection={<FontAwesomeIcon icon={faChartLine} />}>
               {tExt('tabs.load', {})}
@@ -258,6 +279,19 @@ export default function MeitouPage() {
                 )}
               </>
             )}
+            <Tabs.Panel value='saves'>
+              <div className='flex flex-col gap-4'>
+                {running && canWorld && <WorldControls act={act} paused={status?.paused} />}
+                <SavesTab
+                  serverUuid={serverUuid}
+                  running={running}
+                  canWorld={canWorld}
+                  canBackups={canBackups}
+                  canDownload={canDownload}
+                  canUpload={canUpload}
+                />
+              </div>
+            </Tabs.Panel>
             <Tabs.Panel value='mods'>
               <ModsTab
                 serverUuid={serverUuid}

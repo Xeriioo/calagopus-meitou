@@ -77,12 +77,112 @@ export const getPlayers = async (serverUuid: string): Promise<{ players: Player[
   return z.object({ players: z.array(playerSchema), bans: z.array(banSchema) }).parse(data);
 };
 
-const saveSchema = z.object({ name: z.string(), modifiedUtc: z.string() });
+export const SAVE_DIR = 'data/save';
+export const BACKUP_DIR = 'data/.meitou/backups';
+export const NEW_WORLD = '@new';
+
+const saveSchema = z.object({
+  name: z.string(),
+  kind: z.enum(['quicksave', 'autosave', 'shutdown', 'panel', 'manual']),
+  modified: z.string(),
+  size: z.number().nullable(),
+});
 export type Save = z.infer<typeof saveSchema>;
 
-export const getSaves = async (serverUuid: string): Promise<Save[]> => {
+const backupSchema = z.object({
+  file: z.string(),
+  kind: z.string(),
+  save: z.string().nullable(),
+  created: z.string(),
+  size: z.number(),
+});
+export type Backup = z.infer<typeof backupSchema>;
+
+const scheduleSchema = z.object({
+  enabled: z.boolean(),
+  interval_minutes: z.number(),
+  keep: z.number(),
+  save_first: z.boolean(),
+});
+export type BackupSchedule = z.infer<typeof scheduleSchema>;
+
+const savesSchema = z.object({
+  saves: z.array(saveSchema),
+  backups: z.array(backupSchema),
+  next_start: z.string().nullable(),
+  start_supported: z.boolean(),
+  schedule: scheduleSchema,
+  last_run: z.object({ at: z.string(), outcome: z.string(), detail: z.string().nullable() }).nullable(),
+});
+export type Saves = z.infer<typeof savesSchema>;
+
+export const getSaves = async (serverUuid: string): Promise<Saves> => {
   const { data } = await axiosInstance.get(`${apiBase(serverUuid)}/saves`);
-  return z.object({ saves: z.array(saveSchema) }).parse(data).saves;
+  return savesSchema.parse(data);
+};
+
+export type SaveActionName =
+  | 'save'
+  | 'load'
+  | 'import'
+  | 'start'
+  | 'backup'
+  | 'restore'
+  | 'duplicate'
+  | 'rename'
+  | 'delete'
+  | 'delete-backup';
+
+export interface SaveActionPayload {
+  action: SaveActionName;
+  name?: string | null;
+  target?: string;
+  file?: string;
+  backup_first?: boolean;
+  overwrite?: boolean;
+  reset_positions?: boolean;
+  no_buildings?: boolean;
+  no_research?: boolean;
+  no_dead_npcs?: boolean;
+  no_relations?: boolean;
+}
+
+export const runSaveAction = async (serverUuid: string, payload: SaveActionPayload) => {
+  const { data } = await axiosInstance.post(`${apiBase(serverUuid)}/saves/actions`, payload);
+  return z.object({ reply: z.string(), backup: z.string().nullable() }).parse(data);
+};
+
+export const saveBackupSchedule = async (serverUuid: string, schedule: BackupSchedule) => {
+  const { data } = await axiosInstance.put(`${apiBase(serverUuid)}/saves/schedule`, schedule);
+  return scheduleSchema.parse(data);
+};
+
+const modSettingsSchema = z.object({
+  id: z.string(),
+  kind: z.enum(['code', 'lua']),
+  entry: z.string().nullable(),
+  title: z.string().nullable(),
+  enabled: z.boolean(),
+  values: z.record(z.string(), z.string()),
+  presets: z.array(z.string()),
+});
+export type ModSettingsEntry = z.infer<typeof modSettingsSchema>;
+
+const modSettingsViewSchema = z.object({
+  mods: z.array(modSettingsSchema),
+  config_found: z.boolean(),
+  inventory_detailed: z.boolean(),
+  editable: z.boolean(),
+});
+export type ModSettingsView = z.infer<typeof modSettingsViewSchema>;
+
+export const getModSettings = async (serverUuid: string): Promise<ModSettingsView> => {
+  const { data } = await axiosInstance.get(`${apiBase(serverUuid)}/mods/settings`);
+  return modSettingsViewSchema.parse(data);
+};
+
+export const saveModSettings = async (serverUuid: string, id: string, values: Record<string, string>) => {
+  await axiosInstance.put(`${apiBase(serverUuid)}/mods/settings`, { id, values });
 };
 
 const chatSchema = z.object({
@@ -154,7 +254,18 @@ export const getMapImage = async (serverUuid: string): Promise<string> => {
   return URL.createObjectURL(data as Blob);
 };
 
-export type ActionName = 'kick' | 'ban' | 'unban' | 'mute' | 'unmute' | 'unstuck' | 'say' | 'save' | 'load';
+export type ActionName =
+  | 'kick'
+  | 'ban'
+  | 'unban'
+  | 'mute'
+  | 'unmute'
+  | 'unstuck'
+  | 'say'
+  | 'save'
+  | 'speed'
+  | 'time'
+  | 'weather';
 
 export interface ActionPayload {
   action: ActionName;

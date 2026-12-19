@@ -13,6 +13,7 @@ import TextInput from '@/elements/input/TextInput.tsx';
 import { useToast } from '@/providers/ToastProvider.tsx';
 import { type InstalledMod, getModUpdates, getMods, queryKey, saveMods } from '../api.ts';
 import { useExtTranslations } from '../translations.ts';
+import ModSettingsCard from './ModSettingsCard.tsx';
 import ModUpdatesCard from './ModUpdatesCard.tsx';
 import ShareCard from './ShareCard.tsx';
 
@@ -255,6 +256,8 @@ export default function ModsTab({ serverUuid, canEdit, canRestart, running, onRe
           <p className='mt-3 text-xs opacity-60'>{tExt('mods.newMods', {})}</p>
         </TitleCard>
       </div>
+
+      <ModSettingsCard serverUuid={serverUuid} canEdit={canEdit} />
 
       <ShareCard serverUuid={serverUuid} canEdit={canEdit} />
     </div>

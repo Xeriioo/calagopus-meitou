@@ -12,12 +12,23 @@ It adds a **Meitou** page to the server:
   (sets the `VERSION` variable, then reinstalls; `data/` is kept);
 - per-server mod load order (`data/mods.cfg`, passed with `MEITOU_MODS_CFG`), Workshop titles and
   update dates, missing or outdated mod warnings, shareable mod list;
-- world settings form for `data/meitou.server.json`.
+- world settings form for `data/meitou.server.json`;
+- saves, running or not: list with size and kind, save as, load, import into a fresh world (with the
+  carry-over options), the save or new world the next start runs (`data/.meitou/start-save`), archive,
+  download, duplicate, rename, delete; archives in `data/.meitou/backups` (made here or uploaded),
+  restored under any name; automatic backups with an interval and a retention count, saving the world
+  first while players are in it, and a safety archive before a load, an import or a delete;
+- world clock: held game speed (pause, 1x to 5x, auto), moving the clock forward, forced weather;
+- settings of code and KenshiLua mods, kept by the server in `data/meitou.user.json` (`modSettings`);
+- console with the server's command list (from `help`) and a remembered history.
+
+The next-start choice and the code/Lua mod list need the egg's current `start.sh` (reinstall).
 
 The backend talks to the Meitou admin API through a Wings TCP tunnel to the container, so the
 admin port is never published. The egg writes the admin port and a per-start random password to
 `data/.meitou/admin.secret`. Every action goes through the `meitou.*` permissions and the server
-activity log.
+activity log; archiving, restoring, renaming and deleting saves need `meitou.backups`, and downloads
+and uploads the panel's own `files.read-content` and `files.create`.
 
 Showing the page only on Meitou servers is done with an **Egg Configuration** on the Meitou egg
 (admin > Egg Configurations), as the Calagopus docs recommend.
