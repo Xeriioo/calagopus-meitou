@@ -50,6 +50,8 @@ import { useExtTranslations } from '../translations.ts';
 
 const INTERVALS = [30, 60, 120, 180, 360, 720, 1440, 2880, 10080];
 const UPLOAD_CHUNK = 8 * 1024 * 1024;
+/** The select's value for "no choice": the newest save (a save folder cannot start with '@'). */
+const NEWEST = '@newest';
 const KIND_COLORS: Record<string, string> = {
   quicksave: 'blue',
   autosave: 'gray',
@@ -182,15 +184,15 @@ export default function SavesTab({ serverUuid, running, canWorld, canBackups, ca
                 label={tExt('saves.next.choose', {})}
                 description={tExt('saves.next.hint', {})}
                 allowDeselect={false}
-                value={data.next_start ?? ''}
+                value={data.next_start ?? NEWEST}
                 disabled={busy !== null}
                 data={[
-                  { value: '', label: tExt('saves.next.optionNewest', {}) },
+                  { value: NEWEST, label: tExt('saves.next.optionNewest', {}) },
                   { value: NEW_WORLD, label: tExt('saves.next.optionNew', {}) },
                   ...data.saves.map((save) => ({ value: save.name, label: save.name })),
                 ]}
                 onChange={(value) => {
-                  void run({ action: 'start', name: value ?? '' });
+                  void run({ action: 'start', name: !value || value === NEWEST ? '' : value });
                 }}
               />
             )
