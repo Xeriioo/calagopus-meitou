@@ -24,6 +24,15 @@ It adds a **Meitou** page to the server:
 
 The next-start choice and the code/Lua mod list need the egg's current `start.sh` (reinstall).
 
+### Starting over in co-op
+
+After a squad wipe, load an earlier save from **Saves** to keep playing in that world.
+For a fresh campaign, choose **Saves → Start over → Archive and restart** while the server is running.
+This needs `meitou.world`, `meitou.backups` and `control.restart`. The panel archives the current
+world before it queues a new one and requests a restart. Everyone must reconnect. If the restart
+is interrupted, check **Next start** before restarting manually. Explicit `--load`, `--continue`
+or `--new-game` in the egg's `EXTRA_ARGS` take priority over the panel's choice.
+
 The backend talks to the Meitou admin API through a Wings TCP tunnel to the container, so the
 admin port is never published. The egg writes the admin port and a per-start random password to
 `data/.meitou/admin.secret`. Every action goes through the `meitou.*` permissions and the server
