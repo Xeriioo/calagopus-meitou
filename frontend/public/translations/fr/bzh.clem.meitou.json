@@ -187,11 +187,13 @@
     },
     "settings": {
       "hint": "Enregistré dans data/meitou.server.json. Un champ à sa valeur par défaut n'est pas écrit dans le fichier.",
-      "saved": "Réglages du monde enregistrés.",
+      "saved": "Réglages enregistrés. Ils s’appliquent au prochain démarrage.",
       "groups": {
+        "startup": "Démarrage",
         "server": "Serveur",
         "pvp": "PvP et guerres",
         "factions": "Factions et joueurs hors ligne",
+        "coop": "Faction coop",
         "survival": "Survie",
         "world": "Réapparitions du monde",
         "towns": "Villes et commerce",
@@ -260,19 +262,19 @@
         },
         "charactersPerPlayer": {
           "label": "Personnages par joueur",
-          "hint": "Mode clans : personnages que chaque joueur ajoute à la limite de sa faction."
+          "hint": "Personnages que chaque joueur ajoute à la limite de sa faction."
         },
         "coopFactionSize": {
           "label": "Taille de la faction coop",
-          "hint": "Mode coop : limite de personnages de la faction partagée."
+          "hint": "Nombre maximal de personnages de la faction partagée."
         },
         "coopSquadSize": {
           "label": "Taille d'escouade coop",
-          "hint": "Mode coop : membres maximum par escouade."
+          "hint": "Membres maximum par escouade : à monter pour mettre tout le monde dans la même."
         },
         "coopMaxSquads": {
           "label": "Escouades coop",
-          "hint": "Mode coop : nombre maximal d'escouades de la faction partagée."
+          "hint": "Nombre maximal d’escouades de la faction partagée."
         },
         "interactionTime": {
           "label": "Durée de crochetage",
@@ -385,6 +387,88 @@
         "noMeitouChatHighlight": {
           "label": "Pas de mise en avant des armes Meitou",
           "hint": "Ne met pas en avant dans le chat les joueurs portant une arme de qualité Meitou."
+        }
+      },
+      "search": "Chercher un réglage",
+      "noResults": "Aucun réglage ne correspond à « {query} ».",
+      "default": "Par défaut : {value}",
+      "defaultChoice": "par défaut",
+      "modified": "Modifié",
+      "on": "Activé",
+      "off": "Désactivé",
+      "empty": "vide",
+      "unsaved": "{count} modification(s) non enregistrée(s)",
+      "onlyMode": "Mode {mode} uniquement",
+      "modeNotActive": "Ces réglages ne comptent qu’en mode coop ; le serveur est en mode clans.",
+      "startupMissing": "Impossible de lire les variables de démarrage : {error}",
+      "startupReadOnly": "Ton compte ne peut pas modifier les variables de démarrage.",
+      "modeChange": {
+        "title": "Il faut un nouveau monde",
+        "description": "Un monde garde le mode dans lequel il a été créé. Pour jouer en mode {mode}, renomme ou supprime le dossier data/save dans Fichiers avant le prochain démarrage : le serveur crée alors un nouveau monde dans ce mode."
+      },
+      "modes": {
+        "clans": "clans",
+        "coop": "coop"
+      },
+      "groupHints": {
+        "startup": "Comment le serveur démarre : mode de jeu, places, pause et mises à jour des mods. Variables de démarrage de l’egg.",
+        "server": "Nom, liste publique et gestion des sauvegardes.",
+        "pvp": "Où et comment les factions se battent entre elles.",
+        "factions": "Ce qui arrive aux joueurs hors ligne et à leurs bases.",
+        "coop": "La faction partagée que tous les joueurs contrôlent en mode coop.",
+        "survival": "Soins, crochetage et apprentissage.",
+        "world": "Fréquence de réapparition des boss, nids, butin et recrues (heures de jeu, 0 : jamais).",
+        "towns": "Marchands, boutiques et maisons.",
+        "social": "Caméra, emplacements d’équipement cachés, chat et voix."
+      },
+      "startup": {
+        "PLAYER_MODE": {
+          "label": "Mode de jeu",
+          "hint": "Comment les joueurs partagent le monde.",
+          "options": {
+            "coop": {
+              "label": "Coop",
+              "description": "Tout le monde contrôle une seule faction partagée : mêmes escouades, même argent, même base. À choisir pour jouer ensemble dans la même escouade."
+            },
+            "clans": {
+              "label": "Clans",
+              "description": "Chaque joueur a sa propre faction dans le même monde, avec ses escouades et son argent. On peut s’allier, commercer ou se battre."
+            }
+          }
+        },
+        "MAX_PLAYERS": {
+          "label": "Joueurs maximum",
+          "hint": "Places sur le serveur (0 : sans limite)."
+        },
+        "PAUSE_WHEN_EMPTY": {
+          "label": "Pause quand vide",
+          "hint": "Le monde s’arrête quand personne n’est connecté : il n’arrive rien à tes escouades hors ligne."
+        },
+        "MOTD": {
+          "label": "Message du jour",
+          "hint": "Affiché aux joueurs quand ils rejoignent."
+        },
+        "NAV_PREBAKE": {
+          "label": "Pré-calcul du navmesh",
+          "hint": "Chemins calculés au démarrage pour que les personnages se déplacent sans à-coups.",
+          "options": {
+            "none": {
+              "label": "Aucun",
+              "description": "Démarrage le plus rapide, le moins de mémoire ; les chemins se calculent en jeu."
+            },
+            "towns": {
+              "label": "Villes",
+              "description": "Les villes sont prêtes au démarrage (environ 4–5 Go de mémoire). Le choix habituel."
+            },
+            "all": {
+              "label": "Carte entière",
+              "description": "Le jeu le plus fluide, mais un démarrage long et le plus de mémoire."
+            }
+          }
+        },
+        "MODS_AUTO_UPDATE": {
+          "label": "Mises à jour des mods Workshop",
+          "hint": "Télécharge les mises à jour des mods Workshop à chaque démarrage, pour que les joueurs aux mods à jour puissent rejoindre."
         }
       }
     },

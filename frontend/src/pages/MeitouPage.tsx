@@ -271,6 +271,7 @@ export default function MeitouPage() {
               <SettingsTab
                 serverUuid={serverUuid}
                 canEdit={canSettings}
+                canStartup={canStartup}
                 onRestartRequired={() => setRestartRequired(true)}
               />
             </Tabs.Panel>

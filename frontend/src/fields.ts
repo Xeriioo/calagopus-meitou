@@ -7,14 +7,18 @@ export type SettingKind =
   | { type: 'number'; min: number; max: number; step: number }
   | { type: 'text'; max: number };
 
+export type PlayerMode = 'clans' | 'coop';
+
 export interface SettingField {
   key: string;
   kind: SettingKind;
   default: boolean | number | string;
+  /** The setting only applies in this player mode. */
+  mode?: PlayerMode;
 }
 
 export interface SettingGroup {
-  id: 'server' | 'pvp' | 'factions' | 'survival' | 'world' | 'towns' | 'social';
+  id: 'server' | 'pvp' | 'factions' | 'coop' | 'survival' | 'world' | 'towns' | 'social';
   fields: SettingField[];
 }
 
@@ -59,10 +63,15 @@ export const SETTING_GROUPS: SettingGroup[] = [
       sw('freezeOffline'),
       sw('noOfflineRaids'),
       sw('offlineCagesOpen'),
-      int('charactersPerPlayer', 1, 256, 10),
-      int('coopFactionSize', 1, 256, 30),
-      int('coopSquadSize', 1, 256, 20),
-      int('coopMaxSquads', 1, 256, 10),
+      { ...int('charactersPerPlayer', 1, 256, 10), mode: 'clans' },
+    ],
+  },
+  {
+    id: 'coop',
+    fields: [
+      { ...int('coopFactionSize', 1, 256, 30), mode: 'coop' },
+      { ...int('coopSquadSize', 1, 256, 20), mode: 'coop' },
+      { ...int('coopMaxSquads', 1, 256, 10), mode: 'coop' },
     ],
   },
   {
@@ -113,6 +122,28 @@ export const SETTING_GROUPS: SettingGroup[] = [
       sw('noMeitouChatHighlight'),
     ],
   },
+];
+
+// The egg's startup variables shown with the world settings; they apply at the next start.
+export type StartupKind =
+  | { type: 'choice'; options: string[] }
+  | { type: 'toggle' }
+  | { type: 'integer'; min: number; max: number }
+  | { type: 'text'; max: number };
+
+export interface StartupField {
+  env: 'PLAYER_MODE' | 'MAX_PLAYERS' | 'PAUSE_WHEN_EMPTY' | 'MOTD' | 'NAV_PREBAKE' | 'MODS_AUTO_UPDATE';
+  kind: StartupKind;
+  default: string;
+}
+
+export const STARTUP_FIELDS: StartupField[] = [
+  { env: 'PLAYER_MODE', kind: { type: 'choice', options: ['coop', 'clans'] }, default: 'clans' },
+  { env: 'MAX_PLAYERS', kind: { type: 'integer', min: 0, max: 200 }, default: '8' },
+  { env: 'PAUSE_WHEN_EMPTY', kind: { type: 'toggle' }, default: '1' },
+  { env: 'MOTD', kind: { type: 'text', max: 200 }, default: '' },
+  { env: 'NAV_PREBAKE', kind: { type: 'choice', options: ['none', 'towns', 'all'] }, default: 'towns' },
+  { env: 'MODS_AUTO_UPDATE', kind: { type: 'toggle' }, default: '1' },
 ];
 
 export const formatBytes = (bytes: number): string => {
