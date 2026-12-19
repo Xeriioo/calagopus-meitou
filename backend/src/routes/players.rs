@@ -1,8 +1,7 @@
 /// Parses a `--json` console answer; the server answers plain text for errors.
 fn json_answer(text: String) -> Result<serde_json::Value, shared::response::ApiResponse> {
-    serde_json::from_str(&text).map_err(|_| {
-        crate::admin::AdminError(text.chars().take(300).collect()).response()
-    })
+    serde_json::from_str(&text)
+        .map_err(|_| crate::admin::AdminError(text.chars().take(300).collect()).response())
 }
 
 pub mod get {
@@ -41,9 +40,17 @@ pub mod get {
         permissions.has_server_permission("meitou.read")?;
         let ctx = Context::load_detected(&state, &server).await?;
         ctx.require_running()?;
-        let admin = Admin::connect(&ctx.wings).await.map_err(|err| err.response())?;
-        let players = admin.command("players --json").await.map_err(|err| err.response())?;
-        let bans = admin.command("bans --json").await.map_err(|err| err.response())?;
+        let admin = Admin::connect(&ctx.wings)
+            .await
+            .map_err(|err| err.response())?;
+        let players = admin
+            .command("players --json")
+            .await
+            .map_err(|err| err.response())?;
+        let bans = admin
+            .command("bans --json")
+            .await
+            .map_err(|err| err.response())?;
         ApiResponse::new_serialized(Players {
             players: super::json_answer(players)?,
             bans: super::json_answer(bans)?,
@@ -85,8 +92,13 @@ pub mod saves {
         permissions.has_server_permission("meitou.read")?;
         let ctx = Context::load_detected(&state, &server).await?;
         ctx.require_running()?;
-        let admin = Admin::connect(&ctx.wings).await.map_err(|err| err.response())?;
-        let saves = admin.command("saves --json").await.map_err(|err| err.response())?;
+        let admin = Admin::connect(&ctx.wings)
+            .await
+            .map_err(|err| err.response())?;
+        let saves = admin
+            .command("saves --json")
+            .await
+            .map_err(|err| err.response())?;
         ApiResponse::new_serialized(Saves {
             saves: super::json_answer(saves)?,
         })

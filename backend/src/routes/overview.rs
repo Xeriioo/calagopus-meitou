@@ -45,7 +45,10 @@ pub mod get {
             Ok(releases) => (releases, None),
             Err(err) => {
                 tracing::warn!("meitou releases could not be read: {err:#}");
-                (Vec::new(), Some(format!("GitHub could not be reached: {err}")))
+                (
+                    Vec::new(),
+                    Some(format!("GitHub could not be reached: {err}")),
+                )
             }
         };
         let newer = releases::newer_than(&releases, ctx.version.as_deref())

@@ -1,11 +1,18 @@
 //! Read-only views of the running server, passed through from its admin API.
 
 /// Builds `path?key=value...` from the allowed query parameters that are set.
-fn with_query(path: &str, params: &std::collections::HashMap<String, String>, allowed: &[&str]) -> String {
+fn with_query(
+    path: &str,
+    params: &std::collections::HashMap<String, String>,
+    allowed: &[&str],
+) -> String {
     let mut out = path.to_string();
     let mut first = true;
     for key in allowed {
-        if let Some(value) = params.get(*key).filter(|value| !value.is_empty() && value.len() <= 200) {
+        if let Some(value) = params
+            .get(*key)
+            .filter(|value| !value.is_empty() && value.len() <= 200)
+        {
             out.push(if first { '?' } else { '&' });
             first = false;
             out.push_str(key);
@@ -17,7 +24,10 @@ fn with_query(path: &str, params: &std::collections::HashMap<String, String>, al
 }
 
 pub mod get {
-    use crate::{admin::Admin, routes::context::{Context, not_found}};
+    use crate::{
+        admin::Admin,
+        routes::context::{Context, not_found},
+    };
     use axum::extract::{Path, Query};
     use shared::{
         ApiError, GetState,
@@ -50,12 +60,18 @@ pub mod get {
         let path = match view.as_str() {
             "live" | "chat" | "locations" | "property" => format!("/api/{view}"),
             "load" => super::with_query("/api/load", &params, &["since"]),
-            "history" => super::with_query("/api/history", &params, &["q", "kind", "character", "before"]),
+            "history" => super::with_query(
+                "/api/history",
+                &params,
+                &["q", "kind", "character", "before"],
+            ),
             _ => return Err(not_found("unknown view")),
         };
         let ctx = Context::load_detected(&state, &server).await?;
         ctx.require_running()?;
-        let admin = Admin::connect(&ctx.wings).await.map_err(|err| err.response())?;
+        let admin = Admin::connect(&ctx.wings)
+            .await
+            .map_err(|err| err.response())?;
         let response = admin.get(&path).await.map_err(|err| err.response())?;
         Ok(ApiResponse::new(axum::body::Body::from(response.body))
             .with_header("Content-Type", "application/json")
@@ -86,8 +102,13 @@ pub mod map {
         permissions.has_server_permission("meitou.read")?;
         let ctx = Context::load_detected(&state, &server).await?;
         ctx.require_running()?;
-        let admin = Admin::connect(&ctx.wings).await.map_err(|err| err.response())?;
-        let response = admin.get("/api/map.png").await.map_err(|err| err.response())?;
+        let admin = Admin::connect(&ctx.wings)
+            .await
+            .map_err(|err| err.response())?;
+        let response = admin
+            .get("/api/map.png")
+            .await
+            .map_err(|err| err.response())?;
         Ok(ApiResponse::new(axum::body::Body::from(response.body))
             .with_header("Content-Type", "image/png")
             .with_header("Cache-Control", "private, max-age=3600"))
@@ -109,6 +130,9 @@ mod tests {
             super::with_query("/api/history", &params, &["q", "kind", "character"]),
             "/api/history?q=Beep%20%26%20co"
         );
-        assert_eq!(super::with_query("/api/load", &HashMap::new(), &["since"]), "/api/load");
+        assert_eq!(
+            super::with_query("/api/load", &HashMap::new(), &["since"]),
+            "/api/load"
+        );
     }
 }

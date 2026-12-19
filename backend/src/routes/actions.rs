@@ -64,7 +64,9 @@ pub mod post {
 
         let ctx = Context::load_detected(&state, &server).await?;
         ctx.require_running()?;
-        let admin = Admin::connect(&ctx.wings).await.map_err(|err| err.response())?;
+        let admin = Admin::connect(&ctx.wings)
+            .await
+            .map_err(|err| err.response())?;
         let reply = admin.command(&line).await.map_err(|err| err.response())?;
         activity_logger
             .log(
@@ -86,7 +88,9 @@ pub mod post {
             "ban" => {
                 let reason = meitou::clean_text(data.text.as_deref().unwrap_or_default(), 200)?;
                 let minutes = data.minutes.unwrap_or(0).min(10 * 365 * 24 * 60);
-                format!("ban {} {minutes} {reason}", target()?).trim_end().to_string()
+                format!("ban {} {minutes} {reason}", target()?)
+                    .trim_end()
+                    .to_string()
             }
             "unstuck" => {
                 let mut line = format!("unstuck {}", target()?);
@@ -102,7 +106,12 @@ pub mod post {
                 }
                 format!("say {text}")
             }
-            action => match data.name.as_deref().map(str::trim).filter(|name| !name.is_empty()) {
+            action => match data
+                .name
+                .as_deref()
+                .map(str::trim)
+                .filter(|name| !name.is_empty())
+            {
                 Some(name) => format!("{action} {}", meitou::save_argument(name)?),
                 None => action.to_string(),
             },
@@ -126,8 +135,14 @@ pub mod post {
 
         #[test]
         fn builds_console_lines() {
-            assert_eq!(command_line(&payload("ban")).unwrap(), "ban 76561198000000001 60 griefing");
-            assert_eq!(command_line(&payload("kick")).unwrap(), "kick 76561198000000001");
+            assert_eq!(
+                command_line(&payload("ban")).unwrap(),
+                "ban 76561198000000001 60 griefing"
+            );
+            assert_eq!(
+                command_line(&payload("kick")).unwrap(),
+                "kick 76561198000000001"
+            );
             assert_eq!(command_line(&payload("say")).unwrap(), "say griefing");
             assert_eq!(command_line(&payload("save")).unwrap(), "save");
             let mut load = payload("load");

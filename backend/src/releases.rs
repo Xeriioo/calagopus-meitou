@@ -79,7 +79,10 @@ fn select(releases: Vec<GithubRelease>) -> Vec<Release> {
                 notes.push_str("\n…");
             }
             Release {
-                name: release.name.filter(|name| !name.trim().is_empty()).unwrap_or_else(|| release.tag_name.clone()),
+                name: release
+                    .name
+                    .filter(|name| !name.trim().is_empty())
+                    .unwrap_or_else(|| release.tag_name.clone()),
                 tag: release.tag_name,
                 notes,
                 url: release.html_url,
@@ -135,7 +138,10 @@ mod tests {
             github("v0.37.0", true, true),
             github("launcher-v2", false, false),
         ]);
-        let tags: Vec<_> = releases.iter().map(|release| release.tag.as_str()).collect();
+        let tags: Vec<_> = releases
+            .iter()
+            .map(|release| release.tag.as_str())
+            .collect();
         assert_eq!(tags, ["v0.36.0", "v0.35.0"]);
         assert_eq!(newer_than(&releases, Some("v0.35.0")).len(), 1);
         assert!(newer_than(&releases, Some("v0.36.0")).is_empty());

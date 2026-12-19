@@ -43,15 +43,22 @@ pub mod post {
         permissions.has_server_permission("meitou.console")?;
         let command = data.command.trim();
         if command.is_empty() || command.len() > 1000 || command.chars().any(char::is_control) {
-            return Err(unprocessable("the command must be one line of at most 1000 characters"));
+            return Err(unprocessable(
+                "the command must be one line of at most 1000 characters",
+            ));
         }
 
         let ctx = Context::load_detected(&state, &server).await?;
         ctx.require_running()?;
-        let admin = Admin::connect(&ctx.wings).await.map_err(|err| err.response())?;
+        let admin = Admin::connect(&ctx.wings)
+            .await
+            .map_err(|err| err.response())?;
         let reply = admin.command(command).await.map_err(|err| err.response())?;
         activity_logger
-            .log("server:meitou.console", serde_json::json!({ "command": command }))
+            .log(
+                "server:meitou.console",
+                serde_json::json!({ "command": command }),
+            )
             .await;
         ApiResponse::new_serialized(Reply { reply }).ok()
     }

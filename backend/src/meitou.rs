@@ -59,7 +59,9 @@ pub fn validate_mod_entry(entry: &str) -> Result<(), String> {
         return Err(format!("invalid mod name: {entry}"));
     }
     if entry.starts_with(['#', ';', '.']) {
-        return Err(format!("a mod name cannot start with '#', ';' or '.': {entry}"));
+        return Err(format!(
+            "a mod name cannot start with '#', ';' or '.': {entry}"
+        ));
     }
     Ok(())
 }
@@ -91,7 +93,8 @@ pub fn parse_inventory(text: &str) -> Vec<InstalledMod> {
             if source != "workshop" && source != "local" {
                 return None;
             }
-            let workshop_id = optional(fields.next()).filter(|id| id.chars().all(|c| c.is_ascii_digit()));
+            let workshop_id =
+                optional(fields.next()).filter(|id| id.chars().all(|c| c.is_ascii_digit()));
             let entry = optional(fields.next())?;
             Some(InstalledMod {
                 entry,
@@ -110,7 +113,10 @@ pub fn validate_target(target: &str) -> Result<(), String> {
     if target.is_empty() || target.len() > 128 {
         return Err("a player must have 1 to 128 characters".into());
     }
-    if target.chars().any(|c| c.is_control() || c.is_whitespace() || c == '"') {
+    if target
+        .chars()
+        .any(|c| c.is_control() || c.is_whitespace() || c == '"')
+    {
         return Err("use the player's identity: names with spaces cannot be passed".into());
     }
     Ok(())
@@ -244,7 +250,10 @@ pub fn validate_setting(key: &str, value: &Value) -> Result<(), String> {
 
 /// Applies edits over the file's object: known keys are set or removed, every other key the file
 /// holds (options this page does not show) is kept as it is.
-pub fn apply_settings(file: &mut Map<String, Value>, edits: &Map<String, Value>) -> Result<(), String> {
+pub fn apply_settings(
+    file: &mut Map<String, Value>,
+    edits: &Map<String, Value>,
+) -> Result<(), String> {
     for (key, value) in edits {
         validate_setting(key, value)?;
     }
@@ -412,7 +421,9 @@ mod tests {
         assert!(!file.contains_key("freezeOffline"));
         assert_eq!(file["bossGuards"], 3);
         assert_eq!(file["maxPlayers"], 8);
-        assert!(apply_settings(&mut file, json!({ "bossGuards": 11 }).as_object().unwrap()).is_err());
+        assert!(
+            apply_settings(&mut file, json!({ "bossGuards": 11 }).as_object().unwrap()).is_err()
+        );
         assert!(apply_settings(&mut file, json!({ "listen": 1 }).as_object().unwrap()).is_err());
         assert!(parse_settings("[1]").is_err());
         assert!(parse_settings("").unwrap().is_empty());

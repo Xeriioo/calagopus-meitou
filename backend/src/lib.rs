@@ -25,9 +25,8 @@ impl Extension for ExtensionStruct {
         state: State,
         builder: ExtensionRouteBuilder,
     ) -> ExtensionRouteBuilder {
-        builder.add_client_server_api_router(|router| {
-            router.nest("/meitou", routes::router(&state))
-        })
+        builder
+            .add_client_server_api_router(|router| router.nest("/meitou", routes::router(&state)))
     }
 
     async fn initialize_permissions(

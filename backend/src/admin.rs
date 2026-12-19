@@ -148,7 +148,9 @@ fn checked(response: Response) -> Result<Response, AdminError> {
         401 => Err(unavailable(
             "the Meitou server refused the admin password: restart it so it reads the current one",
         )),
-        503 => Err(unavailable("the Meitou server is busy, try again in a moment")),
+        503 => Err(unavailable(
+            "the Meitou server is busy, try again in a moment",
+        )),
         status => Err(unavailable(format!(
             "the Meitou server answered {status}: {}",
             response.text().chars().take(200).collect::<String>()

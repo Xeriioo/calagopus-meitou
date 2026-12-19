@@ -33,10 +33,15 @@ pub mod get {
     ) -> ApiResponseResult {
         permissions.has_server_permission("meitou.read")?;
         let ctx = Context::load_detected(&state, &server).await?;
-        let file = ctx.wings.read(meitou::SETTINGS_FILE, meitou::MAX_TEXT_FILE).await?;
+        let file = ctx
+            .wings
+            .read(meitou::SETTINGS_FILE, meitou::MAX_TEXT_FILE)
+            .await?;
         let exists = file.is_some();
         let settings = match file {
-            Some(bytes) => meitou::parse_settings(&String::from_utf8_lossy(&bytes)).map_err(unprocessable)?,
+            Some(bytes) => {
+                meitou::parse_settings(&String::from_utf8_lossy(&bytes)).map_err(unprocessable)?
+            }
             None => Map::new(),
         };
         ApiResponse::new_serialized(Settings { settings, exists }).ok()
@@ -85,8 +90,14 @@ pub mod put {
         permissions.has_server_permission("meitou.settings")?;
         let ctx = Context::load_detected(&state, &server).await?;
         ctx.require_stable()?;
-        let mut file = match ctx.wings.read(meitou::SETTINGS_FILE, meitou::MAX_TEXT_FILE).await? {
-            Some(bytes) => meitou::parse_settings(&String::from_utf8_lossy(&bytes)).map_err(unprocessable)?,
+        let mut file = match ctx
+            .wings
+            .read(meitou::SETTINGS_FILE, meitou::MAX_TEXT_FILE)
+            .await?
+        {
+            Some(bytes) => {
+                meitou::parse_settings(&String::from_utf8_lossy(&bytes)).map_err(unprocessable)?
+            }
             None => Map::new(),
         };
         meitou::apply_settings(&mut file, &data.changes).map_err(unprocessable)?;
@@ -94,7 +105,12 @@ pub mod put {
             .map_err(|err| unprocessable(err.to_string()))?;
         text.push('\n');
         ctx.wings
-            .write(&activity_logger, meitou::SETTINGS_FILE, user.uuid, text.into_bytes())
+            .write(
+                &activity_logger,
+                meitou::SETTINGS_FILE,
+                user.uuid,
+                text.into_bytes(),
+            )
             .await?;
         activity_logger
             .log(

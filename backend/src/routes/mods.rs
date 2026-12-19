@@ -54,7 +54,10 @@ pub mod get {
             .map(|bytes| meitou::parse_inventory(&String::from_utf8_lossy(&bytes)))
             .unwrap_or_default();
 
-        let mut ids: Vec<String> = installed.iter().filter_map(|m| m.workshop_id.clone()).collect();
+        let mut ids: Vec<String> = installed
+            .iter()
+            .filter_map(|m| m.workshop_id.clone())
+            .collect();
         ids.sort();
         ids.dedup();
         let (details, workshop_error) = if ids.is_empty() {
@@ -149,7 +152,10 @@ pub mod put {
             )
             .await?;
         activity_logger
-            .log("server:meitou.mods", serde_json::json!({ "enabled": entries.len() }))
+            .log(
+                "server:meitou.mods",
+                serde_json::json!({ "enabled": entries.len() }),
+            )
             .await;
         ApiResponse::new_serialized(MutationResult {
             restart_required: ctx.running(),

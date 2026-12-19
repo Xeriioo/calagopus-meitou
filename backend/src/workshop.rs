@@ -122,7 +122,8 @@ mod tests {
         let item = item_from_details(&kenshi).unwrap();
         assert_eq!(item.file_size, Some(1024));
         assert_eq!(item.time_updated, Some(1503284978));
-        let other = json!({ "result": 1, "consumer_app_id": 294100, "publishedfileid": "1", "title": "x" });
+        let other =
+            json!({ "result": 1, "consumer_app_id": 294100, "publishedfileid": "1", "title": "x" });
         assert!(item_from_details(&other).is_none());
         assert!(item_from_details(&json!({ "result": 9 })).is_none());
     }
