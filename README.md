@@ -46,4 +46,5 @@ python3 dev/package.py                                      # builds dist/*.c7s.
 
 ## License
 
-MIT. `backend/src/wings.rs` is adapted from the RimWorld Together extension (MIT, Caloptreyx).
+MIT. `backend/src/wings.rs` is adapted from
+[Caloptreyx/Player-Manager](https://github.com/Caloptreyx/Player-Manager) (MIT, Copyright (c) 2026 Caloptreyx).
