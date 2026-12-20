@@ -69,8 +69,8 @@ impl Extension for ExtensionStruct {
             PermissionGroup {
                 description: "Run the Meitou (Kenshi multiplayer) server: live view, players, chat, console, mods and world settings.",
                 permissions: IndexMap::from([
-                    ("read", "Allows viewing the server's live state, players, bans, chat, map, load, history, saves, mods and world settings."),
-                    ("players", "Allows kicking, banning, unbanning, muting, unmuting and unsticking players."),
+                    ("read", "Allows viewing the server's live state, players, bans, warnings, chat, map, load, history, saves, mods and world settings."),
+                    ("players", "Allows kicking, warning, banning, unbanning, muting, unmuting and unsticking players."),
                     ("chat", "Allows announcing messages to every player."),
                     ("world", "Allows saving the world, loading or importing a save, choosing the save the next start runs, and holding the game speed, moving the clock and setting the weather."),
                     ("backups", "Allows archiving, restoring, copying, renaming and deleting saves and their archives, and the automatic backups."),

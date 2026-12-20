@@ -1,62 +1,48 @@
-# Meitou for Calagopus
+# calagopus-meitou
 
-Calagopus panel extension (`bzh.clem.meitou`, panel >= 1.2.11) for servers made from the
-[Meitou](https://github.com/VlcekM/MeitouClient) (Kenshi multiplayer) egg `calagopus/egg-meitou-kenshi`.
+[Calagopus](https://calagopus.com) panel extension for [Meitou](https://github.com/VlcekM/MeitouClient)
+(Kenshi multiplayer) servers. It adds a **Meitou** page to servers made from the
+[egg-meitou-kenshi](https://github.com/Xeriioo/egg-meitou-kenshi) egg.
 
-It adds a **Meitou** page to the server:
+Requires Calagopus 1.2.11 or newer. Tested with Meitou 0.39.
 
-- character status, map links, kick, mute, unstuck (selection or whole squad), ban and unban.
-  Operators with console access can confirm heal, wake and resuscitate actions by character ID.
-  A removed body cannot be targeted;
-- searchable chat by channel, announcements and the server console (RCON);
-- searchable map of towns, players, outposts and houses. Follow a player, double-click to mark a
-  position, enter X/Z coordinates, measure straight-line distances in world units or open a
-  character event at its recorded coordinates. Towns and squads use read-only
-  reports. Map positions for players can be their camera when no character is selected;
-- event history by character and event type, load charts from 15 minutes to 24 hours, tick time
-  percentiles and counts over budget;
-- version check against the GitHub releases, release notes, and install of a newer version
-  (sets the `VERSION` variable, then reinstalls; `data/` is kept);
-- per-server mod load order (`data/mods.cfg`, passed with `MEITOU_MODS_CFG`), Workshop titles and
-  update dates, search by name or Workshop ID, direct reordering by position, missing or outdated
-  mod filters and a shareable mod list;
-- world settings form for `data/meitou.server.json`;
-- saves, running or not: list with size and kind, save as, load, import into a fresh world (with the
-  carry-over options), the save or new world the next start runs (`data/.meitou/start-save`), archive,
-  download, duplicate, rename, delete; archives in `data/.meitou/backups` (made here or uploaded),
-  restored under any name (allow disk space for an archive copy and extraction); automatic backups with an interval and a retention count, saving the world
-  first while players are in it, and a safety archive before a load, an import or a delete;
-- world clock: held game speed (pause, 1x to 5x, auto), moving the clock forward, forced weather;
-- settings of code and KenshiLua mods, kept by the server in `data/meitou.user.json` (`modSettings`);
-- console with the server's command list (from `help`) and optional local history.
+## Features
 
-The next-start choice and the code/Lua mod list need the egg's current `start.sh` (reinstall).
+- **Players**: status, squad, kick, mute, unstuck, warn, ban and unban. Warnings show whether the
+  player has confirmed them (Meitou 0.39+).
+- **Chat**: searchable history by channel and server announcements.
+- **Map**: towns, players, outposts and houses; follow a player, place markers, jump to coordinates,
+  measure distances.
+- **History and load**: character events, server load and tick time charts.
+- **Saves**: save, load, import into a new world, choose what the next start runs, archive, restore,
+  download, upload, rename, delete. Scheduled backups with retention.
+- **World**: game speed, clock and weather.
+- **Mods**: load order per server, Workshop titles and update status, mod settings for code and Lua
+  mods, a shareable mod list.
+- **Settings**: form for `data/meitou.server.json`, including the 0.39 options (boss attackers and
+  pursuit range, NPC relations, non-Latin names, limits up to 2048).
+- **Updates**: compares the installed version with GitHub releases and installs a newer one
+  (saves are kept).
+- **Console**: RCON with the server's command list.
 
-### Starting over in co-op
+## Install
 
-After a squad wipe, load an earlier save from **Saves** to keep playing in that world.
-For a fresh campaign, choose **Saves → Start over → Archive and restart** while the server is running.
-This needs `meitou.world`, `meitou.backups` and `control.restart`. The panel archives the current
-world before it queues a new one and requests a restart. Everyone must reconnect. If the restart
-is interrupted, check **Next start** before restarting manually. Explicit `--load`, `--continue`
-or `--new-game` in the egg's `EXTRA_ARGS` take priority over the panel's choice.
+1. Download `bzh_clem_meitou.c7s.zip` from the
+   [releases](https://github.com/Xeriioo/calagopus-meitou/releases) and install it in the panel
+   (Admin → Extensions).
+2. Add an **Egg Configuration** on the Meitou egg so the page only shows on Meitou servers.
+3. Give users the `meitou.*` permissions they need. Every action is written to the server activity log.
 
-The backend talks to the Meitou admin API through a Wings TCP tunnel to the container, so the
-admin port is never published. The egg writes the admin port and a per-start random password to
-`data/.meitou/admin.secret`. Every action goes through the `meitou.*` permissions and the server
-activity log; archiving, restoring, renaming and deleting saves need `meitou.backups`, and downloads
-and uploads the panel's own `files.read-content` and `files.create`.
+The backend talks to the Meitou web admin through a Wings tunnel, so no admin port is exposed.
+The egg writes the port and a per-start password to `data/.meitou/admin.secret`.
 
-Showing the page only on Meitou servers is done with an **Egg Configuration** on the Meitou egg
-(admin > Egg Configurations), as the Calagopus docs recommend.
+## Development
 
-## Build
-
-Run `node --experimental-strip-types --test dev/world.test.mjs` with Node 22.6+ to check the map, roster and release defaults without a running server.
-
-CI (`.gitlab-ci.yml`) stages the extension in a panel `release-1.2.11` checkout, runs
-`cargo fmt`, `clippy`, the tests, typecheck, biome and the frontend build (`dev/check-ci.sh`),
-then packages `dist/*.c7s.zip` (`dev/package.py`).
+```sh
+node --experimental-strip-types --test dev/world.test.mjs   # frontend logic, Node 22.6+
+bash dev/check-ci.sh                                        # full check inside a panel checkout
+python3 dev/package.py                                      # builds dist/*.c7s.zip
+```
 
 ## License
 

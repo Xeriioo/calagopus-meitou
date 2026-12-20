@@ -287,7 +287,8 @@
         "identity": "Identité",
         "actions": "Actions",
         "reason": "Motif",
-        "until": "Jusqu'au"
+        "until": "Jusqu'au",
+        "date": "Date"
       },
       "connected": "Connecté",
       "away": "Déconnecté",
@@ -298,11 +299,18 @@
         "mute": "Rendre muet",
         "unmute": "Rendre la parole",
         "unstuck": "Débloquer",
+        "warn": "Avertir",
         "ban": "Bannir",
         "unban": "Débannir"
       },
       "bans": "Bannissements actifs",
       "noBans": "Aucun bannissement actif.",
+      "warnings": "Avertissements",
+      "noWarnings": "Aucun avertissement.",
+      "warnTitle": "Avertir {player}",
+      "warnHint": "Le joueur le voit tout de suite ou à sa prochaine connexion, et doit taper « I understand » pour le fermer.",
+      "confirmed": "Lu le {date}",
+      "unconfirmed": "Non lu",
       "by": "par {name}",
       "permanent": "Définitif",
       "banTitle": "Bannir {player}",
@@ -311,6 +319,7 @@
       "banReason": "Motif",
       "done": {
         "kick": "{player} a été expulsé.",
+        "warn": "{player} a été averti.",
         "ban": "{player} a été banni.",
         "unban": "{player} a été débanni.",
         "mute": "{player} est muet.",
@@ -479,6 +488,10 @@
           "label": "Cages ouvertes hors ligne",
           "hint": "Les cages d'un clan hors ligne ne retiennent pas les personnages des autres clans."
         },
+        "allowNonLatinNames": {
+          "label": "Noms non latins",
+          "hint": "Autorise tout alphabet dans les nouveaux noms de faction et de bâtiment. Par défaut : lettres latines, chiffres et ponctuation."
+        },
         "charactersPerPlayer": {
           "label": "Personnages par joueur",
           "hint": "Personnages que chaque joueur ajoute à la limite de sa faction."
@@ -515,6 +528,14 @@
           "label": "Retour des plans (jours)",
           "hint": "Un plan unique détruit revient après ce nombre de jours de jeu (0 : jamais)."
         },
+        "bossAttackSlots": {
+          "label": "Attaquants par boss",
+          "hint": "Nombre maximal d'attaquants au corps à corps qu'un boss PNJ affronte en même temps (1 à 5)."
+        },
+        "bossLeash": {
+          "label": "Poursuite des boss (m)",
+          "hint": "Les boss et leurs gardes cessent la poursuite au-delà de cette distance de chez eux (0 : sans limite)."
+        },
         "bossRespawn": {
           "label": "Réapparition des boss (h)",
           "hint": "Un personnage unique mort ou emprisonné revient après ce nombre d'heures de jeu (0 : jamais)."
@@ -546,6 +567,10 @@
         "noTakeovers": {
           "label": "Pas de prise de ville",
           "hint": "Les villes ne passent jamais à leurs versions alternatives."
+        },
+        "npcRelationsChange": {
+          "label": "Relations PNJ évolutives",
+          "hint": "Les actes, crimes et dialogues modifient les relations entre factions PNJ, comme dans le jeu d'origine."
         },
         "vendorRespawn": {
           "label": "Remplacement des marchands",

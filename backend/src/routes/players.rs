@@ -23,9 +23,13 @@ pub mod get {
         /// `bans --json`: identity, name, reason, by, at, until.
         #[schema(value_type = Vec<Object>)]
         bans: Value,
+        /// `warnings --json` (Meitou 0.39+): id, identity, name, reason, by, at, seen.
+        /// `null` when the server has no `warnings` command.
+        #[schema(value_type = Option<Vec<Object>>)]
+        warnings: Option<Value>,
     }
 
-    /// The server's seats and active bans.
+    /// The server's seats, active bans and warnings.
     #[utoipa::path(get, path = "/players", responses(
         (status = OK, body = inline(Players)),
         (status = UNAUTHORIZED, body = ApiError),
@@ -51,9 +55,17 @@ pub mod get {
             .command("bans --json")
             .await
             .map_err(|err| err.response())?;
+        // Older servers answer "unknown command" in plain text.
+        let warnings = admin
+            .command("warnings --json")
+            .await
+            .map_err(|err| err.response())?;
         ApiResponse::new_serialized(Players {
             players: super::json_answer(players)?,
             bans: super::json_answer(bans)?,
+            warnings: serde_json::from_str::<Value>(&warnings)
+                .ok()
+                .filter(Value::is_array),
         })
         .ok()
     }
