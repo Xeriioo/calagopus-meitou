@@ -38,3 +38,25 @@ export function recruitHours(version: string | null) {
   const [, major, minor, patch] = match.map(Number);
   return major > 0 || minor > 38 || (minor === 38 && patch >= 1) ? 24 : 0;
 }
+
+export function parseCoordinates(text: string) {
+  const match = /^\s*(?:x\s*[:=]?\s*)?(-?\d+)(?:\s*[,;·]\s*|\s+)(?:z\s*[:=]?\s*)?(-?\d+)\s*$/i.exec(text);
+  if (!match) return null;
+  const x = Number(match[1]),
+    z = Number(match[2]);
+  return Math.max(Math.abs(x), Math.abs(z)) <= EXTENT ? { x, z } : null;
+}
+
+export const distance = (from: Place, to: Place) => Math.round(Math.hypot(to.x - from.x, to.z - from.z));
+
+// Each server process keeps a rolling window and starts a fresh series on restart.
+export async function fetchSamples<T extends { started: number; most: number; samples: number[][] }>(
+  previous: T | undefined,
+  request: (since?: number) => Promise<T>,
+): Promise<T> {
+  const since = previous?.samples.at(-1)?.[0];
+  const next = await request(since);
+  if (!previous || since == null) return next;
+  if (previous.started !== next.started) return request();
+  return { ...next, samples: [...previous.samples, ...next.samples.filter((row) => row[0] > since)].slice(-next.most) };
+}

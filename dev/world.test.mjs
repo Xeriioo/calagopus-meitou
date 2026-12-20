@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { characters, matches, project, recruitHours, towns, unproject } from '../frontend/src/lib/world.ts';
+import { characters, distance, fetchSamples, matches, parseCoordinates, project, recruitHours, towns, unproject } from '../frontend/src/lib/world.ts';
 
 test('map origin, orientation and coordinate round trips', () => {
   assert.deepEqual(project({ x: 0, z: 0 }), { x: 0.5, y: 0.5 });
@@ -33,4 +33,23 @@ test('mixed search terms can match separate fields without accents', () => {
 test('bar recruits changed at 0.38.1', () => {
   for (const version of ['v0.37.9', '0.38.0']) assert.equal(recruitHours(version), 0);
   for (const version of ['v0.38.1', '0.38.2', '0.39.0', '1.0.0']) assert.equal(recruitHours(version), 24);
+});
+
+test('map inputs accept copied coordinates and reject out-of-bounds markers', () => {
+  for (const raw of ['X -30 · Z 40', '-30,40', '-30 40']) {
+    assert.deepEqual(parseCoordinates(raw), { x: -30, z: 40 });
+  }
+  for (const raw of ['147457,0', 'town 1', '1e10,0']) assert.equal(parseCoordinates(raw), null);
+  assert.equal(distance({x:-30,z:40},{x:0,z:0}),50);
+});
+
+test('load history only requests new samples, caps the window and resets after restart', async () => {
+  const first = {started:1, most:2, samples:[[10],[20]]};
+  const merged = await fetchSamples(first, async since => {
+    assert.equal(since,20);
+    return {...first,samples:[[20],[30]]};
+  });
+  assert.deepEqual(merged.samples,[[20],[30]]);
+  const next = await fetchSamples(merged, async since => ({...first,started:2,samples:since?[]:[[40]]}));
+  assert.deepEqual(next.samples, [[40]]);
 });

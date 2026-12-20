@@ -10,7 +10,8 @@ It adds a **Meitou** page to the server:
   A removed body cannot be targeted;
 - searchable chat by channel, announcements and the server console (RCON);
 - searchable map of towns, players, outposts and houses. Follow a player, double-click to mark a
-  position or open a character event at its recorded coordinates. Towns and squads use read-only
+  position, enter X/Z coordinates, measure straight-line distances in world units or open a
+  character event at its recorded coordinates. Towns and squads use read-only
   reports. Map positions for players can be their camera when no character is selected;
 - event history by character and event type, load charts from 15 minutes to 24 hours, tick time
   percentiles and counts over budget;

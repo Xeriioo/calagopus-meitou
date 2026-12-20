@@ -18,7 +18,7 @@ import { useToast } from '@/providers/ToastProvider.tsx';
 import type { Runner } from '../lib/useAction.ts';
 import type { Place } from '../lib/world.ts';
 import { type ActionName, type Player, getCharacters, runCommand, getPlayers, queryKey } from '../api.ts';
-import { coordinates } from '../lib/world.ts';
+import { coordinates, matches } from '../lib/world.ts';
 import { useExtTranslations } from '../translations.ts';
 
 interface Props {
@@ -31,6 +31,7 @@ interface Props {
 
 export default function PlayersTab({ serverUuid, canManage, canConsole, locate, act }: Props) {
   const { t: tExt } = useExtTranslations();
+  const [search, setSearch] = useState('');
   const [roster, setRoster] = useState<Player | null>(null);
   const [banning, setBanning] = useState<Player | null>(null);
   const query = useQuery({
@@ -40,8 +41,8 @@ export default function PlayersTab({ serverUuid, canManage, canConsole, locate, 
   });
 
   if (query.isError) return <Alert color='red'>{httpErrorToHuman(query.error)}</Alert>;
-  const players = query.data?.players ?? [];
-  const bans = query.data?.bans ?? [];
+  const players = (query.data?.players ?? []).filter((p) => matches(search, p.name, p.faction, p.identity));
+  const bans = (query.data?.bans ?? []).filter((b) => matches(search, b.name, b.identity, b.reason, b.by));
   const playerAction = (action: ActionName, player: Player) =>
     act(
       { action, target: player.identity },
@@ -50,8 +51,18 @@ export default function PlayersTab({ serverUuid, canManage, canConsole, locate, 
 
   return (
     <div className='flex flex-col gap-4'>
+      <TextInput
+        className='max-w-md'
+        placeholder={tExt('tools.playerSearch', {})}
+        value={search}
+        onChange={(e) => setSearch(e.currentTarget.value)}
+      />
       {players.length === 0 ? (
-        <EmptyState icon={faUsers} title={tExt('players.title', {})} description={tExt('players.empty', {})} />
+        <EmptyState
+          icon={faUsers}
+          title={tExt('players.title', {})}
+          description={tExt(search ? 'tools.noResults' : 'players.empty', {})}
+        />
       ) : (
         <Table
           columns={[
@@ -135,7 +146,7 @@ export default function PlayersTab({ serverUuid, canManage, canConsole, locate, 
 
       <TitleCard title={tExt('players.bans', {})}>
         {bans.length === 0 ? (
-          <p className='text-sm opacity-70'>{tExt('players.noBans', {})}</p>
+          <p className='text-sm opacity-70'>{tExt(search ? 'tools.noResults' : 'players.noBans', {})}</p>
         ) : (
           <Table
             columns={[
@@ -266,6 +277,20 @@ function Squad({
     if (!pending || busy) return;
     setBusy(true);
     try {
+      const members = await getCharacters(serverUuid, player.identity);
+      const current = members.find((member) => member.id === pending.id && member.name === pending.name);
+      if (
+        !current ||
+        (pending.action === 'resuscitate'
+          ? current.state !== 'dead'
+          : pending.action === 'wake'
+            ? current.state !== 'down'
+            : current.state === 'dead')
+      ) {
+        addToast(tExt('tools.changed', {}), 'error');
+        await query.refetch();
+        return;
+      }
       const reply = await runCommand(serverUuid, pending.action + ' --id ' + pending.id);
       addToast(reply, /^(error|usage|unknown|no )/i.test(reply) ? 'error' : 'success');
       await client.invalidateQueries({ queryKey: queryKey(serverUuid, 'squad') });

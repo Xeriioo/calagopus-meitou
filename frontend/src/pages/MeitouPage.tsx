@@ -45,10 +45,14 @@ import { useExtTranslations } from '../translations.ts';
 const STATE_COLORS = { offline: 'red', starting: 'yellow', stopping: 'yellow', running: 'green' } as const;
 
 export default function MeitouPage() {
+  const serverUuid = useServerStore((state) => state.server.uuid);
+  return <ServerPage key={serverUuid} serverUuid={serverUuid} />;
+}
+
+function ServerPage({ serverUuid }: { serverUuid: string }) {
   const { t: tExt } = useExtTranslations();
   const { addToast } = useToast();
   const queryClient = useQueryClient();
-  const serverUuid = useServerStore((state) => state.server.uuid);
   const liveState = useServerStore((state) => state.state);
   const act = useAction(serverUuid);
   const [restartRequired, setRestartRequired] = useState(false);
@@ -283,7 +287,7 @@ export default function MeitouPage() {
                     act={act}
                   />
                 </Tabs.Panel>
-                <Tabs.Panel value='chat'>
+                <Tabs.Panel keepMounted value='chat'>
                   <ChatTab serverUuid={serverUuid} canAnnounce={canChat} act={act} />
                 </Tabs.Panel>
                 <Tabs.Panel value='map'>
@@ -292,17 +296,17 @@ export default function MeitouPage() {
                 <Tabs.Panel value='load'>
                   <LoadTab serverUuid={serverUuid} />
                 </Tabs.Panel>
-                <Tabs.Panel value='history'>
+                <Tabs.Panel keepMounted value='history'>
                   <HistoryTab locate={locate} serverUuid={serverUuid} />
                 </Tabs.Panel>
                 {canConsole && (
-                  <Tabs.Panel value='console'>
-                    <ConsoleTab key={serverUuid} serverUuid={serverUuid} />
+                  <Tabs.Panel keepMounted value='console'>
+                    <ConsoleTab serverUuid={serverUuid} />
                   </Tabs.Panel>
                 )}
               </>
             )}
-            <Tabs.Panel value='saves'>
+            <Tabs.Panel keepMounted value='saves'>
               <div className='flex flex-col gap-4'>
                 {running && canWorld && <WorldControls act={act} paused={status?.paused} />}
                 <SavesTab
@@ -316,7 +320,7 @@ export default function MeitouPage() {
                 />
               </div>
             </Tabs.Panel>
-            <Tabs.Panel value='mods'>
+            <Tabs.Panel keepMounted value='mods'>
               <ModsTab
                 serverUuid={serverUuid}
                 canEdit={canMods}
@@ -325,7 +329,7 @@ export default function MeitouPage() {
                 onRestartRequired={() => setRestartRequired(true)}
               />
             </Tabs.Panel>
-            <Tabs.Panel value='settings'>
+            <Tabs.Panel keepMounted value='settings'>
               <SettingsTab
                 version={overview.version}
                 serverUuid={serverUuid}

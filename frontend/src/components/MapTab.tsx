@@ -9,7 +9,7 @@ import Spinner from '@/elements/feedback/Spinner.tsx';
 import Checkbox from '@/elements/input/Checkbox.tsx';
 import TextInput from '@/elements/input/TextInput.tsx';
 import { getLocations, getMapImage, getProperty, getTowns, queryKey } from '../api.ts';
-import { coordinates, matches, type Place, project, unproject } from '../lib/world.ts';
+import { coordinates, distance, parseCoordinates, matches, type Place, project, unproject } from '../lib/world.ts';
 import { useExtTranslations } from '../translations.ts';
 
 const colors = { players: '#5ee292', outposts: '#ffab53', houses: '#66baff', towns: '#f8e6ab', target: '#fa7197' };
@@ -24,6 +24,8 @@ export default function MapTab({ serverUuid, target }: { serverUuid: string; tar
   const [search, setSearch] = useState('');
   const [selected, select] = useState<string | null>(target ? 'target' : null);
   const [following, follow] = useState(false);
+  const [origin, setOrigin] = useState<Place | null>(null);
+  const point = parseCoordinates(search);
   const [marker, setMarker] = useState(target);
   const [url, setUrl] = useState('');
   const [ready, setReady] = useState(false);
@@ -101,6 +103,13 @@ export default function MapTab({ serverUuid, target }: { serverUuid: string; tar
     select(p.id);
     center(p);
   };
+  const jump = () => {
+    if (!point) return;
+    const pin = { ...point, name: tExt('tools.marker', {}), layer: 'target' as const, id: 'target', detail: '' };
+    setSearch('');
+    setMarker(pin);
+    focus(pin);
+  };
   const px = active?.x,
     pz = active?.z;
   useEffect(() => {
@@ -138,7 +147,7 @@ export default function MapTab({ serverUuid, target }: { serverUuid: string; tar
         <Checkbox label={tExt('tools.labels', {})} checked={labels} onChange={() => setLabels(!labels)} />
       </div>
       <div className='grid items-start gap-3 lg:grid-cols-[minmax(0,1fr)_20rem]'>
-        <div className='relative isolate overflow-hidden rounded-lg bg-black'>
+        <div className='relative isolate mx-auto w-full max-w-[80vh] overflow-hidden rounded-lg bg-black'>
           {url ? (
             <TransformWrapper
               ref={transform}
@@ -171,6 +180,31 @@ export default function MapTab({ serverUuid, target }: { serverUuid: string; tar
                     draggable={false}
                     className='block w-full select-none'
                   />
+                  {origin && active && (
+                    <svg
+                      aria-hidden
+                      className='pointer-events-none absolute inset-0 h-full w-full'
+                      viewBox='0 0 1000 1000'
+                    >
+                      <line
+                        x1={project(origin).x * 1000}
+                        y1={project(origin).y * 1000}
+                        x2={project(active).x * 1000}
+                        y2={project(active).y * 1000}
+                        stroke='#fff'
+                        strokeWidth='2'
+                        strokeDasharray='5 4'
+                        vectorEffect='non-scaling-stroke'
+                      />
+                      <circle
+                        cx={project(origin).x * 1000}
+                        cy={project(origin).y * 1000}
+                        r='4'
+                        fill='white'
+                        stroke='black'
+                      />
+                    </svg>
+                  )}
                   {shown.map((p) => {
                     const { x, y } = project(p);
                     const picked = selected === p.id;
@@ -239,6 +273,7 @@ export default function MapTab({ serverUuid, target }: { serverUuid: string; tar
                 follow(false);
                 select(null);
                 setMarker(null);
+                setOrigin(null);
                 setSearch('');
                 void transform.current?.resetTransform();
               }}
@@ -254,6 +289,11 @@ export default function MapTab({ serverUuid, target }: { serverUuid: string; tar
                 <strong>{active.name}</strong>
                 <div className='select-all font-mono text-xs'>{coordinates(active)}</div>
                 <div className='max-h-24 overflow-auto text-xs opacity-80'>{active.detail}</div>
+                {!origin && (
+                  <Button size='compact-xs' variant='light' onClick={() => setOrigin(active)}>
+                    {tExt('tools.measure', {})}
+                  </Button>
+                )}
                 {active.layer === 'players' && (
                   <Checkbox
                     className='mt-2'
@@ -264,7 +304,26 @@ export default function MapTab({ serverUuid, target }: { serverUuid: string; tar
                 )}
               </div>
             )}
+            {origin && (
+              <div className='flex flex-wrap items-center justify-between gap-1 text-xs'>
+                <span>
+                  {tExt('tools.from', { name: origin.name })} ·{' '}
+                  {active && distance(origin, active) > 0
+                    ? tExt('tools.units', { value: distance(origin, active).toLocaleString() })
+                    : tExt('tools.destination', {})}
+                </span>
+                <Button size='compact-xs' variant='default' onClick={() => setOrigin(null)}>
+                  {tExt('common.cancel', {})}
+                </Button>
+              </div>
+            )}
             <TextInput
+              onKeyDown={(e) => {
+                if (e.key === 'Enter') {
+                  if (point) jump();
+                  else if (shown.length) focus(shown[0]);
+                }
+              }}
               placeholder={tExt('tools.mapSearch', {})}
               value={search}
               onChange={(e) => {
@@ -273,8 +332,13 @@ export default function MapTab({ serverUuid, target }: { serverUuid: string; tar
                 select(null);
               }}
             />
+            {point && (
+              <Button variant='light' size='xs' onClick={jump}>
+                {tExt('tools.goto', {})} · {coordinates(point)}
+              </Button>
+            )}
             <div className='max-h-96 overflow-auto'>
-              {!shown.length && <p className='text-sm'>{tExt('tools.noResults', {})}</p>}
+              {!point && !shown.length && <p className='text-sm'>{tExt('tools.noResults', {})}</p>}
               {shown.map((p) => (
                 <button
                   type='button'

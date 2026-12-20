@@ -1,12 +1,13 @@
 import { AreaChart } from '@mantine/charts';
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useMemo, useState } from 'react';
 import { httpErrorToHuman } from '@/api/axios.ts';
 import Button from '@/elements/buttons/Button.tsx';
 import TitleCard from '@/elements/data-display/TitleCard.tsx';
 import Alert from '@/elements/feedback/Alert.tsx';
-import { getLive, getLoad, queryKey } from '../api.ts';
+import { getLive, getLoad, queryKey, type LoadReply } from '../api.ts';
 import { formatBytes } from '../fields.ts';
+import { fetchSamples } from '../lib/world.ts';
 import { useExtTranslations } from '../translations.ts';
 
 type Json = Record<string, unknown>;
@@ -24,9 +25,11 @@ const time = (seconds: number) =>
 export default function LoadTab({ serverUuid }: { serverUuid: string }) {
   const { t: tExt } = useExtTranslations();
   const [minutes, setMinutes] = useState(60);
+  const client = useQueryClient();
+  const key = queryKey(serverUuid, 'load');
   const load = useQuery({
-    queryKey: queryKey(serverUuid, 'load'),
-    queryFn: () => getLoad(serverUuid),
+    queryKey: key,
+    queryFn: () => fetchSamples(client.getQueryData<LoadReply>(key), (since) => getLoad(serverUuid, since)),
     refetchInterval: 10000,
   });
   const live = useQuery({
@@ -41,7 +44,7 @@ export default function LoadTab({ serverUuid }: { serverUuid: string }) {
         .filter((row) => row[0] >= (load.data?.samples.at(-1)?.[0] ?? 0) - minutes * 60)
         .map(([at, tick, sends, players]) => ({
           t: time(at),
-          tick: Math.round(tick * 10) / 10,
+          tick,
           sends: Math.round(sends * 10) / 10,
           players,
         })),
