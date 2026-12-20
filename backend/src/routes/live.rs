@@ -38,7 +38,7 @@ pub mod get {
 
     /// A live view: `live` (tick, network and process figures), `load` (samples since `since`),
     /// `chat` (last 100 lines), `locations` (players on the map), `property` (player towns and
-    /// owned houses) or `history` (character actions, `q`, `kind`, `character`, `before`).
+    /// owned houses), `towns`, `characters` (by `player`) or `history` (character actions, `q`, `kind`, `character`, `before`).
     #[utoipa::path(get, path = "/live/{view}", responses(
         (status = OK, body = Object),
         (status = UNAUTHORIZED, body = ApiError),
@@ -47,7 +47,7 @@ pub mod get {
         (status = BAD_GATEWAY, body = ApiError),
     ), params(
         ("server" = uuid::Uuid, description = "The server ID"),
-        ("view" = String, Path, description = "live, load, chat, locations, property or history"),
+        ("view" = String, Path, description = "live, load, chat, locations, property, towns, characters or history"),
     ))]
     pub async fn route(
         state: GetState,
@@ -58,6 +58,7 @@ pub mod get {
     ) -> ApiResponseResult {
         permissions.has_server_permission("meitou.read")?;
         let path = match view.as_str() {
+            "towns" | "characters" => String::new(),
             "live" | "chat" | "locations" | "property" => format!("/api/{view}"),
             "load" => super::with_query("/api/load", &params, &["since"]),
             "history" => super::with_query(
@@ -72,6 +73,21 @@ pub mod get {
         let admin = Admin::connect(&ctx.wings)
             .await
             .map_err(|err| err.response())?;
+        if matches!(view.as_str(), "towns" | "characters") {
+            let line = if view == "characters" {
+                let player = params.get("player").map_or("", String::as_str);
+                crate::meitou::validate_target(player)
+                    .map_err(crate::routes::context::unprocessable)?;
+                format!("characters {player}")
+            } else {
+                "towns".to_string()
+            };
+            let reply = admin.command(&line).await.map_err(|err| err.response())?;
+            if reply.starts_with("error:") || reply.starts_with("usage:") {
+                return Err(crate::routes::context::conflict(reply));
+            }
+            return ApiResponse::new_serialized(serde_json::json!({ "reply": reply })).ok();
+        }
         let response = admin.get(&path).await.map_err(|err| err.response())?;
         Ok(ApiResponse::new(axum::body::Body::from(response.body))
             .with_header("Content-Type", "application/json")
