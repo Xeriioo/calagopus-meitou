@@ -66,6 +66,16 @@ export default function UpdateCard({ serverUuid, overview, canInstall }: Props) 
           {!target && overview.latest && <span className='text-sm opacity-70'>{tExt('update.upToDate', {})}</span>}
         </div>
         {overview.releases_error && <Alert color='yellow'>{overview.releases_error}</Alert>}
+        {!target && overview.latest && (
+          <details>
+            <summary className='cursor-pointer text-sm'>
+              {tExt('update.showNotes', {})} · {overview.latest.tag}
+            </summary>
+            <div className='max-h-72 overflow-auto py-2 text-sm'>
+              <Markdown>{overview.latest.notes}</Markdown>
+            </div>
+          </details>
+        )}
         {target && (
           <>
             <p className='text-sm'>

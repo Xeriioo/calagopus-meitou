@@ -5,24 +5,27 @@ import Button from '@/elements/buttons/Button.tsx';
 import Badge from '@/elements/data-display/Badge.tsx';
 import Table, { TableData, TableRow } from '@/elements/data-display/Table.tsx';
 import Alert from '@/elements/feedback/Alert.tsx';
+import Select from '@/elements/input/Select.tsx';
 import TextInput from '@/elements/input/TextInput.tsx';
+import type { Place } from '../lib/world.ts';
 import { getHistory, queryKey } from '../api.ts';
 import { useExtTranslations } from '../translations.ts';
 
 const PAGE = 50;
 
 /** The server's record of character actions (fights, thefts, admin edits...), newest first. */
-export default function HistoryTab({ serverUuid }: { serverUuid: string }) {
+export default function HistoryTab({ serverUuid, locate }: { serverUuid: string; locate: (point: Place) => void }) {
   const { t: tExt } = useExtTranslations();
   const [search, setSearch] = useState('');
   const [applied, setApplied] = useState('');
+  const [kind, setKind] = useState('');
   const [character, setCharacter] = useState('');
   const [cursors, setCursors] = useState<string[]>([]);
   const before = cursors[cursors.length - 1] ?? '';
 
   const query = useQuery({
-    queryKey: queryKey(serverUuid, 'history', applied, character, before),
-    queryFn: () => getHistory(serverUuid, { q: applied, character, before, kind: '' }),
+    queryKey: queryKey(serverUuid, 'history', kind, applied, character, before),
+    queryFn: () => getHistory(serverUuid, { q: applied, character, before, kind }),
     refetchInterval: before || applied || character ? false : 5000,
   });
   const rows = (query.data ?? []).slice(0, PAGE);
@@ -44,14 +47,28 @@ export default function HistoryTab({ serverUuid }: { serverUuid: string }) {
           value={search}
           onChange={(event) => setSearch(event.currentTarget.value)}
         />
+        <Select
+          clearable
+          placeholder={tExt('tools.events', {})}
+          data={(['Death', 'Health', 'Combat', 'Admin', 'Task', 'Name', 'Observed'] as const).map((value) => ({
+            value,
+            label: tExt(`tools.${value}`, {}),
+          }))}
+          value={kind || null}
+          onChange={(value) => {
+            setKind(value ?? '');
+            setCursors([]);
+          }}
+        />
         <Button type='submit' variant='default'>
           {tExt('history.filter', {})}
         </Button>
-        {(applied || character) && (
+        {(applied || character || kind) && (
           <Button
             variant='subtle'
             onClick={() => {
               setSearch('');
+              setKind('');
               setApplied('');
               setCharacter('');
               setCursors([]);
@@ -62,6 +79,7 @@ export default function HistoryTab({ serverUuid }: { serverUuid: string }) {
         )}
       </form>
       {query.isError && <Alert color='red'>{httpErrorToHuman(query.error)}</Alert>}
+      {character && <Badge>{character}</Badge>}
       <Table
         columns={[
           tExt('history.columns.character', {}),
@@ -88,13 +106,21 @@ export default function HistoryTab({ serverUuid }: { serverUuid: string }) {
             <TableData>
               <div>{entry.detail}</div>
               <div className='mt-0.5 flex items-center gap-2 text-xs opacity-60'>
-                <Badge size='xs' variant='light' color='gray'>
+                <Badge
+                  size='xs'
+                  variant='light'
+                  color={entry.kind === 'Death' ? 'red' : entry.kind === 'Combat' ? 'orange' : 'gray'}
+                >
                   {entry.kind}
                 </Badge>
-                {entry.x != null && entry.z != null && (
-                  <span className='font-mono'>
-                    X {Math.round(entry.x)} Z {Math.round(entry.z)}
-                  </span>
+                {entry.character && entry.x != null && entry.z != null && (
+                  <button
+                    type='button'
+                    className='font-mono hover:underline'
+                    onClick={() => locate({ name: entry.name || entry.character, x: entry.x!, z: entry.z! })}
+                  >
+                    {tExt('tabs.map', {})} · X {Math.round(entry.x)} Z {Math.round(entry.z)}
+                  </button>
                 )}
               </div>
             </TableData>

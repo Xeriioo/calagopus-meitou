@@ -112,8 +112,12 @@ function ModEditor({
     setRows((list) => list.map((row, i) => (i === index ? { ...row, ...change } : row)));
 
   const save = async () => {
-    const values: Record<string, string> = {};
-    for (const row of rows) if (row.key.trim()) values[row.key.trim()] = row.value;
+    const entries = rows.filter((row) => row.key.trim()).map((row) => [row.key.trim(), row.value]);
+    const values = Object.fromEntries(entries);
+    if (entries.length !== Object.keys(values).length || rows.some((row) => !row.key.trim() && row.value)) {
+      addToast(tExt('tools.invalidKeys', {}), 'error');
+      return;
+    }
     setBusy(true);
     try {
       await saveModSettings(serverUuid, mod.id, values);

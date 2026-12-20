@@ -26,6 +26,7 @@ import Tabs from '@/elements/layout/Tabs.tsx';
 import { useServerPermissions } from '@/plugins/usePermissions.ts';
 import { useToast } from '@/providers/ToastProvider.tsx';
 import { useServerStore } from '@/stores/server.ts';
+import type { Place } from '../lib/world.ts';
 import { getOverview, queryKey } from '../api.ts';
 import ChatTab from '../components/ChatTab.tsx';
 import ConsoleTab from '../components/ConsoleTab.tsx';
@@ -52,6 +53,12 @@ export default function MeitouPage() {
   const act = useAction(serverUuid);
   const [restartRequired, setRestartRequired] = useState(false);
   const [restarting, setRestarting] = useState(false);
+  const [tab, setTab] = useState<string | null>(null);
+  const [target, setTarget] = useState<Place | null>(null);
+  const locate = (point: Place) => {
+    setTarget(point);
+    setTab('map');
+  };
   const [saving, setSaving] = useState(false);
 
   const [
@@ -130,6 +137,9 @@ export default function MeitouPage() {
 
   const running = overview.state === 'running';
   const status = overview.status;
+  const accessible =
+    tab && (running || ['mods', 'settings', 'saves'].includes(tab)) && (tab !== 'console' || canConsole);
+  const currentTab = accessible ? tab : running ? 'players' : 'saves';
   const restart = () => {
     setRestarting(true);
     sendPowerAction(serverUuid, 'restart')
@@ -153,7 +163,7 @@ export default function MeitouPage() {
     },
     {
       label: tExt('stats.players', {}),
-      value: status?.players ? `${status.players.length} / ${status.maxPlayers ?? '—'}` : '—',
+      value: status?.players ? `${status.players.length} / ${status.maxPlayers || '∞'}` : '—',
     },
     {
       label: tExt('stats.time', {}),
@@ -221,8 +231,15 @@ export default function MeitouPage() {
 
         <UpdateCard serverUuid={serverUuid} overview={overview} canInstall={canStartup && canInstall} />
 
-        <Tabs defaultValue={running ? 'players' : 'saves'} keepMounted={false}>
-          <Tabs.List className='flex-nowrap overflow-x-auto'>
+        <Tabs
+          value={currentTab}
+          onChange={(value) => {
+            setTarget(null);
+            setTab(value);
+          }}
+          keepMounted={false}
+        >
+          <Tabs.List className='flex-wrap'>
             <Tabs.Tab value='players' disabled={!running} leftSection={<FontAwesomeIcon icon={faUsers} />}>
               {tExt('tabs.players', {})}
             </Tabs.Tab>
@@ -258,23 +275,29 @@ export default function MeitouPage() {
             {running && (
               <>
                 <Tabs.Panel value='players'>
-                  <PlayersTab serverUuid={serverUuid} canManage={canPlayers} act={act} />
+                  <PlayersTab
+                    locate={locate}
+                    canConsole={canConsole}
+                    serverUuid={serverUuid}
+                    canManage={canPlayers}
+                    act={act}
+                  />
                 </Tabs.Panel>
                 <Tabs.Panel value='chat'>
                   <ChatTab serverUuid={serverUuid} canAnnounce={canChat} act={act} />
                 </Tabs.Panel>
                 <Tabs.Panel value='map'>
-                  <MapTab serverUuid={serverUuid} />
+                  <MapTab target={target} serverUuid={serverUuid} />
                 </Tabs.Panel>
                 <Tabs.Panel value='load'>
                   <LoadTab serverUuid={serverUuid} />
                 </Tabs.Panel>
                 <Tabs.Panel value='history'>
-                  <HistoryTab serverUuid={serverUuid} />
+                  <HistoryTab locate={locate} serverUuid={serverUuid} />
                 </Tabs.Panel>
                 {canConsole && (
                   <Tabs.Panel value='console'>
-                    <ConsoleTab serverUuid={serverUuid} />
+                    <ConsoleTab key={serverUuid} serverUuid={serverUuid} />
                   </Tabs.Panel>
                 )}
               </>
@@ -304,6 +327,7 @@ export default function MeitouPage() {
             </Tabs.Panel>
             <Tabs.Panel value='settings'>
               <SettingsTab
+                version={overview.version}
                 serverUuid={serverUuid}
                 canEdit={canSettings}
                 canStartup={canStartup}

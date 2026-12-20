@@ -8,7 +8,7 @@ import TextInput from '@/elements/input/TextInput.tsx';
 import type { Runner } from '../lib/useAction.ts';
 import { useExtTranslations } from '../translations.ts';
 
-const SPEEDS = ['pause', '1', '2', '3', '5', 'auto'] as const;
+const SPEEDS = ['pause', '0.25', '0.5', '1', '1.5', '2', '3', '5', '10', 'auto'] as const;
 const HOURS = ['+1', '+6', '+24'] as const;
 const WEATHER = ['off', 'none', 'dust', 'acid'] as const;
 
@@ -62,12 +62,13 @@ export default function WorldControls({ act, paused }: { act: Runner; paused: bo
             className='flex flex-wrap items-center gap-1'
             onSubmit={(event) => {
               event.preventDefault();
-              if (clock.trim()) void send('time', clock.trim(), tExt('worldControls.timeMoved', {}));
+              if (!busy && clock.trim()) void send('time', clock.trim(), tExt('worldControls.timeMoved', {}));
             }}
           >
             {HOURS.map((hours) => (
               <Button
                 key={hours}
+                type='button'
                 size='xs'
                 variant='default'
                 loading={busy === `time:${hours}`}

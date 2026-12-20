@@ -20,6 +20,7 @@ if ! command -v node >/dev/null; then
     | tar -xJ -C /usr/local --strip-components=1
 fi
 command -v pnpm >/dev/null || npm install -g --silent "pnpm@$PNPM_VERSION"
+node --experimental-strip-types --test "$ROOT/dev/world.test.mjs"
 rustup component add rustfmt clippy >/dev/null
 
 if [ ! -d "$PANEL_DIR/.git" ]; then

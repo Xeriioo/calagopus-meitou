@@ -57,17 +57,6 @@ pub mod get {
         Query(params): Query<HashMap<String, String>>,
     ) -> ApiResponseResult {
         permissions.has_server_permission("meitou.read")?;
-        let path = match view.as_str() {
-            "towns" | "characters" => String::new(),
-            "live" | "chat" | "locations" | "property" => format!("/api/{view}"),
-            "load" => super::with_query("/api/load", &params, &["since"]),
-            "history" => super::with_query(
-                "/api/history",
-                &params,
-                &["q", "kind", "character", "before"],
-            ),
-            _ => return Err(not_found("unknown view")),
-        };
         let ctx = Context::load_detected(&state, &server).await?;
         ctx.require_running()?;
         let admin = Admin::connect(&ctx.wings)
@@ -88,6 +77,16 @@ pub mod get {
             }
             return ApiResponse::new_serialized(serde_json::json!({ "reply": reply })).ok();
         }
+        let path = match view.as_str() {
+            "live" | "chat" | "locations" | "property" => format!("/api/{view}"),
+            "load" => super::with_query("/api/load", &params, &["since"]),
+            "history" => super::with_query(
+                "/api/history",
+                &params,
+                &["q", "kind", "character", "before"],
+            ),
+            _ => return Err(not_found("unknown view")),
+        };
         let response = admin.get(&path).await.map_err(|err| err.response())?;
         Ok(ApiResponse::new(axum::body::Body::from(response.body))
             .with_header("Content-Type", "application/json")

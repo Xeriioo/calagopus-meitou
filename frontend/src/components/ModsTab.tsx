@@ -1,7 +1,7 @@
 import { faArrowDown, faArrowUp, faCopy, faPlus, faXmark } from '@fortawesome/free-solid-svg-icons';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { httpErrorToHuman } from '@/api/axios.ts';
 import ActionIcon from '@/elements/buttons/ActionIcon.tsx';
 import Button from '@/elements/buttons/Button.tsx';
@@ -12,6 +12,7 @@ import Spinner from '@/elements/feedback/Spinner.tsx';
 import TextInput from '@/elements/input/TextInput.tsx';
 import { useToast } from '@/providers/ToastProvider.tsx';
 import { type InstalledMod, getModUpdates, getMods, queryKey, saveMods } from '../api.ts';
+import { matches } from '../lib/world.ts';
 import { useExtTranslations } from '../translations.ts';
 import ModSettingsCard from './ModSettingsCard.tsx';
 import ModUpdatesCard from './ModUpdatesCard.tsx';
@@ -46,9 +47,8 @@ export default function ModsTab({ serverUuid, canEdit, canRestart, running, onRe
   const [search, setSearch] = useState('');
   const [saving, setSaving] = useState(false);
 
-  useEffect(() => {
-    if (query.data?.enabled) setOrder(query.data.enabled);
-  }, [query.data]);
+  const [enabledSearch, filterEnabled] = useState('');
+  const [issuesOnly, showIssues] = useState(false);
 
   const byEntry = useMemo(() => {
     const map = new Map<string, InstalledMod>();
@@ -64,18 +64,17 @@ export default function ModsTab({ serverUuid, canEdit, canRestart, running, onRe
       </div>
     );
   }
-  if (!query.data.inventory_found || query.data.enabled === null || order === null) {
+  if (!query.data.inventory_found || query.data.enabled === null) {
     return <Alert color='blue'>{tExt('mods.notReady', {})}</Alert>;
   }
 
-  const enabled = order;
+  const enabled = order ?? query.data.enabled;
   const dirty = enabled.join('\n') !== query.data.enabled.join('\n');
-  const needle = search.trim().toLowerCase();
-  const matches = (mod: InstalledMod) =>
-    !needle ||
-    mod.entry.toLowerCase().includes(needle) ||
-    (mod.workshop?.title ?? mod.title ?? '').toLowerCase().includes(needle);
-  const available = [...byEntry.values()].filter((mod) => !enabled.includes(mod.entry) && matches(mod));
+  const matchMod = (q: string, entry: string) => {
+    const mod = byEntry.get(entry);
+    return matches(q, entry, mod?.workshop?.title, mod?.title, mod?.workshop_id, mod?.code_id, mod?.lua ? 'Lua' : '');
+  };
+  const available = [...byEntry.values()].filter((mod) => !enabled.includes(mod.entry) && matchMod(search, mod.entry));
   const missing = enabled.filter((entry) => !byEntry.has(entry));
   const titleOf = (id: string) => {
     for (const mod of byEntry.values())
@@ -83,16 +82,13 @@ export default function ModsTab({ serverUuid, canEdit, canRestart, running, onRe
     return undefined;
   };
 
-  const move = (index: number, by: number) =>
-    setOrder((current) => {
-      if (!current) return current;
-      const next = [...current];
-      const target = index + by;
-      if (target < 0 || target >= next.length) return current;
-      [next[index], next[target]] = [next[target], next[index]];
-      return next;
-    });
-
+  const move = (index: number, by: number) => {
+    const next = [...enabled];
+    const target = index + by;
+    if (target < 0 || target >= next.length) return;
+    next.splice(target, 0, ...next.splice(index, 1));
+    setOrder(next);
+  };
   const save = async () => {
     setSaving(true);
     try {
@@ -100,6 +96,7 @@ export default function ModsTab({ serverUuid, canEdit, canRestart, running, onRe
       addToast(tExt('mods.saved', {}), 'success');
       if (result.restart_required) onRestartRequired();
       await queryClient.invalidateQueries({ queryKey: queryKey(serverUuid, 'mods') });
+      setOrder(null);
     } catch (error) {
       addToast(httpErrorToHuman(error), 'error');
     } finally {
@@ -113,7 +110,12 @@ export default function ModsTab({ serverUuid, canEdit, canRestart, running, onRe
       const id = mod?.workshop_id;
       return `${index + 1}. ${mod?.workshop?.title ?? mod?.title ?? entry}${id ? ` ${workshopUrl(id)}` : ''}`;
     });
-    await navigator.clipboard.writeText(lines.join('\n'));
+    try {
+      await navigator.clipboard.writeText(lines.join('\n'));
+    } catch {
+      addToast(tExt('tools.copyError', {}), 'error');
+      return;
+    }
     addToast(tExt('mods.copied', {}), 'success');
   };
 
@@ -125,6 +127,8 @@ export default function ModsTab({ serverUuid, canEdit, canRestart, running, onRe
         <div className='truncate font-medium'>{title ?? entry.replace(/\.mod$/, '')}</div>
         <div className='flex items-center gap-1.5 truncate text-xs opacity-60'>
           <span className='truncate'>{entry}</span>
+          {mod?.code_id && <span>{mod.code_id}</span>}
+          {mod?.lua && <Badge size='xs'>Lua</Badge>}
           {mod?.workshop_id && (
             <a
               href={workshopUrl(mod.workshop_id)}
@@ -169,7 +173,7 @@ export default function ModsTab({ serverUuid, canEdit, canRestart, running, onRe
               {canEdit && (
                 <>
                   {dirty && (
-                    <Button size='xs' variant='default' onClick={() => setOrder(query.data?.enabled ?? [])}>
+                    <Button size='xs' variant='default' disabled={saving} onClick={() => setOrder(null)}>
                       {tExt('common.cancel', {})}
                     </Button>
                   )}
@@ -181,13 +185,27 @@ export default function ModsTab({ serverUuid, canEdit, canRestart, running, onRe
             </div>
           }
         >
+          <div className='mb-2 flex flex-wrap gap-2'>
+            <TextInput
+              className='grow'
+              placeholder={tExt('tools.findMod', {})}
+              value={enabledSearch}
+              onChange={(e) => filterEnabled(e.currentTarget.value)}
+            />
+            <Button variant={issuesOnly ? 'filled' : 'default'} onClick={() => showIssues(!issuesOnly)}>
+              {tExt('tools.issues', {})}
+            </Button>
+          </div>
           <ol className='flex max-h-[36rem] flex-col divide-y divide-[var(--mantine-color-default-border)] overflow-y-auto'>
             {enabled.map((entry, index) => {
               const mod = byEntry.get(entry);
               const stale = !!mod?.workshop_id && waiting.has(mod.workshop_id);
+              if (!matchMod(enabledSearch, entry) || (issuesOnly && mod && !stale)) return null;
               return (
                 <li key={entry} className='flex items-center gap-2 py-1.5'>
-                  <span className='w-8 shrink-0 text-right font-mono text-xs opacity-50'>{index + 1}</span>
+                  {!canEdit && (
+                    <span className='w-8 shrink-0 text-right font-mono text-xs opacity-50'>{index + 1}</span>
+                  )}
                   <div className='min-w-0 flex-1'>{label(entry)}</div>
                   {!mod && <Badge color='red'>{tExt('mods.notInstalled', {})}</Badge>}
                   {stale && (
@@ -197,13 +215,44 @@ export default function ModsTab({ serverUuid, canEdit, canRestart, running, onRe
                   )}
                   {canEdit && (
                     <div className='flex shrink-0 gap-0.5'>
-                      <ActionIcon variant='subtle' color='gray' disabled={index === 0} onClick={() => move(index, -1)}>
+                      <input
+                        type='number'
+                        aria-label={tExt('tools.position', {})}
+                        className='w-16 rounded border border-[var(--mantine-color-default-border)] bg-transparent p-1 text-xs'
+                        min={1}
+                        max={enabled.length}
+                        key={index}
+                        defaultValue={index + 1}
+                        disabled={saving}
+                        onKeyDown={(event) => {
+                          if (event.key === 'Enter') event.currentTarget.blur();
+                        }}
+                        onBlur={(event) => {
+                          const target = event.currentTarget.valueAsNumber;
+                          if (
+                            Number.isInteger(target) &&
+                            target >= 1 &&
+                            target <= enabled.length &&
+                            target !== index + 1
+                          )
+                            move(index, target - index - 1);
+                          else event.currentTarget.value = String(index + 1);
+                        }}
+                      />
+                      <ActionIcon
+                        aria-label={tExt('tools.upMod', {})}
+                        variant='subtle'
+                        color='gray'
+                        disabled={saving || index === 0}
+                        onClick={() => move(index, -1)}
+                      >
                         <FontAwesomeIcon icon={faArrowUp} />
                       </ActionIcon>
                       <ActionIcon
                         variant='subtle'
                         color='gray'
-                        disabled={index === enabled.length - 1}
+                        aria-label={tExt('tools.downMod', {})}
+                        disabled={saving || index === enabled.length - 1}
                         onClick={() => move(index, 1)}
                       >
                         <FontAwesomeIcon icon={faArrowDown} />
@@ -211,7 +260,9 @@ export default function ModsTab({ serverUuid, canEdit, canRestart, running, onRe
                       <ActionIcon
                         variant='subtle'
                         color='red'
-                        onClick={() => setOrder((current) => current?.filter((item) => item !== entry) ?? null)}
+                        aria-label={tExt('tools.removeMod', {})}
+                        disabled={saving}
+                        onClick={() => setOrder(enabled.filter((item) => item !== entry))}
                       >
                         <FontAwesomeIcon icon={faXmark} />
                       </ActionIcon>
@@ -243,7 +294,8 @@ export default function ModsTab({ serverUuid, canEdit, canRestart, running, onRe
                   {canEdit && (
                     <ActionIcon
                       variant='subtle'
-                      onClick={() => setOrder((current) => (current ? [...current, mod.entry] : current))}
+                      disabled={saving}
+                      onClick={() => setOrder([...enabled, mod.entry])}
                       aria-label={tExt('mods.add', {})}
                     >
                       <FontAwesomeIcon icon={faPlus} />
