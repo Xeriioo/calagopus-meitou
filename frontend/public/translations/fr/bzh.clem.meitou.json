@@ -121,7 +121,13 @@
         "choose": "Au prochain démarrage",
         "hint": "Utilisé une fois, puis retour à la plus récente. Un nouveau monde permet de changer de mode de jeu.",
         "optionNewest": "La sauvegarde la plus récente",
-        "optionNew": "Un nouveau monde"
+        "optionNew": "Un nouveau monde",
+        "reset": "Recommencer la partie",
+        "recovery": "Toute l’équipe est morte ? Recommence ou charge une sauvegarde antérieure ci-dessous.",
+        "warning": "Le monde actuel sera archivé. Ce choix remplacera celui du prochain démarrage et le serveur redémarrera pour tout le monde. Vous devrez vous reconnecter dans un nouveau monde. Les mods et les paramètres du serveur seront conservés.",
+        "confirm": "Archiver et redémarrer",
+        "noBackup": "Aucune archive confirmée. Redémarrage annulé.",
+        "restartFailed": "Redémarrage non confirmé. Un nouveau monde est prévu. Vérifie le choix du prochain démarrage avant de relancer le serveur."
       },
       "backups": {
         "title": "Archives ({count}, {size})",

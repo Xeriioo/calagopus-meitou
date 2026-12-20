@@ -15,6 +15,7 @@ import createDirectory from '@/api/server/files/createDirectory.ts';
 import downloadFiles from '@/api/server/files/downloadFiles.ts';
 import getFileUploadUrl from '@/api/server/files/getFileUploadUrl.ts';
 import { patchUploadChunk, withFileParam } from '@/api/server/files/resumableUpload.ts';
+import sendPowerAction from '@/api/server/sendPowerAction.ts';
 import ActionIcon from '@/elements/buttons/ActionIcon.tsx';
 import Button from '@/elements/buttons/Button.tsx';
 import Badge from '@/elements/data-display/Badge.tsx';
@@ -69,6 +70,7 @@ interface Props {
   serverUuid: string;
   running: boolean;
   canWorld: boolean;
+  canRestart: boolean;
   canBackups: boolean;
   canDownload: boolean;
   canUpload: boolean;
@@ -82,13 +84,23 @@ type Dialog =
   | { kind: 'restore'; backup: Backup }
   | { kind: 'delete-backup'; backup: Backup };
 
-export default function SavesTab({ serverUuid, running, canWorld, canBackups, canDownload, canUpload }: Props) {
+export default function SavesTab({
+  serverUuid,
+  running,
+  canWorld,
+  canRestart,
+  canBackups,
+  canDownload,
+  canUpload,
+}: Props) {
   const { t: tExt } = useExtTranslations();
   const { addToast } = useToast();
   const queryClient = useQueryClient();
   const key = queryKey(serverUuid, 'saves');
   const query = useQuery({ queryKey: key, queryFn: () => getSaves(serverUuid), refetchInterval: 20_000 });
   const [dialog, setDialog] = useState<Dialog | null>(null);
+  const [confirmReset, setConfirmReset] = useState(false);
+  const [resetPending, setResetPending] = useState(false);
   const [busy, setBusy] = useState<string | null>(null);
   const [upload, setUpload] = useState<{ name: string; percent: number } | null>(null);
   const fileInput = useRef<HTMLInputElement>(null);
@@ -106,6 +118,27 @@ export default function SavesTab({ serverUuid, running, canWorld, canBackups, ca
       return false;
     } finally {
       setBusy(null);
+      queryClient.invalidateQueries({ queryKey: key });
+    }
+  };
+
+  const newGame = async () => {
+    if (busy || resetPending) return;
+    setResetPending(true);
+    let armed = false;
+    try {
+      const { backup } = await runSaveAction(serverUuid, { action: 'backup' });
+      if (!backup) throw new Error(tExt('saves.next.noBackup', {}));
+      addToast(tExt('saves.backupMade', { file: backup }), 'info');
+      await runSaveAction(serverUuid, { action: 'start', name: NEW_WORLD });
+      armed = true;
+      await sendPowerAction(serverUuid, 'restart');
+      addToast(tExt('restart.sent', {}), 'success');
+    } catch (error) {
+      addToast(armed ? tExt('saves.next.restartFailed', {}) : httpErrorToHuman(error), 'error');
+    } finally {
+      setConfirmReset(false);
+      setResetPending(false);
       queryClient.invalidateQueries({ queryKey: key });
     }
   };
@@ -175,6 +208,14 @@ export default function SavesTab({ serverUuid, running, canWorld, canBackups, ca
       <TitleCard title={tExt('saves.next.title', {})} icon={<FontAwesomeIcon icon={faPlay} />}>
         <div className='flex flex-col gap-3'>
           <p className='text-sm'>{nextStartLabel}</p>
+          {data.start_supported && running && canWorld && canRestart && canBackups && (
+            <div className='flex flex-wrap items-center gap-2'>
+              <Button size='xs' color='orange' disabled={!!busy} onClick={() => setConfirmReset(true)}>
+                {tExt('saves.next.reset', {})}
+              </Button>
+              <span className='text-xs opacity-70'>{tExt('saves.next.recovery', {})}</span>
+            </div>
+          )}
           {!data.start_supported ? (
             <p className='text-xs opacity-60'>{tExt('saves.next.unsupported', {})}</p>
           ) : (
@@ -437,6 +478,28 @@ export default function SavesTab({ serverUuid, running, canWorld, canBackups, ca
         onSaved={() => queryClient.invalidateQueries({ queryKey: key })}
       />
 
+      <Modal
+        opened={confirmReset}
+        onClose={() => !resetPending && setConfirmReset(false)}
+        title={tExt('saves.next.reset', {})}
+      >
+        <div className='flex flex-col gap-4'>
+          <p>{tExt('saves.next.warning', {})}</p>
+          <div className='flex flex-wrap justify-end gap-2'>
+            <Button variant='default' disabled={resetPending} onClick={() => setConfirmReset(false)}>
+              {tExt('common.cancel', {})}
+            </Button>
+            <Button
+              color='orange'
+              loading={resetPending}
+              disabled={!running || !data.start_supported || !!busy}
+              onClick={newGame}
+            >
+              {tExt('saves.next.confirm', {})}
+            </Button>
+          </div>
+        </div>
+      </Modal>
       <SaveDialogs dialog={dialog} onClose={() => setDialog(null)} run={run} />
     </div>
   );

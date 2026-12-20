@@ -200,6 +200,13 @@ const translations = defineTranslations({
         hint: 'Used once, then back to the newest save. A new world is the way to change the player mode.',
         optionNewest: 'The newest save',
         optionNew: 'A new world',
+        reset: 'Start over',
+        recovery: 'Lost the whole squad? Start over or load an earlier save below.',
+        warning:
+          'This archives the current world, replaces the next start choice and restarts the server for everyone. All players will need to reconnect to a new world. Mods and server settings stay in place.',
+        confirm: 'Archive and restart',
+        noBackup: 'No archive was confirmed. Restart cancelled.',
+        restartFailed: 'Restart not confirmed. A new world is queued. Check the next start choice before restarting.',
       },
       backups: {
         title: 'Archives ({count}, {size})',

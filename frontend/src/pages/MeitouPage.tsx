@@ -286,6 +286,7 @@ export default function MeitouPage() {
                   serverUuid={serverUuid}
                   running={running}
                   canWorld={canWorld}
+                  canRestart={canRestart}
                   canBackups={canBackups}
                   canDownload={canDownload}
                   canUpload={canUpload}
