@@ -188,19 +188,42 @@ pub mod actions {
             .is_some_and(|entries| entries.iter().any(|entry| entry.name == leaf)))
     }
 
+    async fn require_save(wings: &crate::wings::Wings<'_>, path: &str) -> Result<(), ApiResponse> {
+        let folder = format!("{}/{path}", meitou::SAVE_DIR);
+        if wings.list(&folder).await?.is_some_and(|entries| {
+            entries
+                .iter()
+                .any(|entry| entry.file && entry.name == meitou::SAVE_MARKER)
+        }) {
+            Ok(())
+        } else {
+            Err(not_found("no such Meitou save"))
+        }
+    }
+
+    fn load_argument(name: &str) -> Result<String, String> {
+        saves::validate_save_path(name)?;
+        Ok(if name.contains(char::is_whitespace) {
+            format!("\"{name}\"")
+        } else {
+            name.to_string()
+        })
+    }
+
     /// Saves and archives the running world before a load replaces it.
-    async fn safety_backup(ctx: &Context<'_>) -> Result<String, ApiResponse> {
-        saves::save_now(&ctx.wings)
+    async fn safety_backup(ctx: &Context<'_>, source: &str) -> Result<String, ApiResponse> {
+        let slot = saves::safety_slot(source);
+        saves::save_now(&ctx.wings, slot)
             .await
             .map_err(|err| conflict(format!("the world could not be saved first: {err}")))?;
-        saves::create_backup(&ctx.wings, saves::PANEL_SLOT, "before-load").await
+        saves::create_backup(&ctx.wings, slot, "before-load").await
     }
 
     fn import_line(data: &Payload, name: Option<&str>) -> Result<String, String> {
         let mut line = String::from("import");
         if let Some(name) = name {
             line.push(' ');
-            line.push_str(&meitou::save_argument(name)?);
+            line.push_str(&load_argument(name)?);
         }
         for (on, flag) in [
             (data.reset_positions, "--reset-positions"),
@@ -266,16 +289,14 @@ pub mod actions {
             "load" | "import" => {
                 ctx.require_running()?;
                 let name = save_path(&data.name)?;
+                require_save(wings, name).await?;
                 let line = if data.action == "load" {
-                    format!(
-                        "load {}",
-                        meitou::save_argument(name).map_err(unprocessable)?
-                    )
+                    format!("load {}", load_argument(name).map_err(unprocessable)?)
                 } else {
                     import_line(&data, Some(name)).map_err(unprocessable)?
                 };
                 if data.backup_first {
-                    backup = Some(safety_backup(&ctx).await?);
+                    backup = Some(safety_backup(&ctx, name).await?);
                 }
                 command(&ctx, &line).await?
             }
@@ -293,9 +314,7 @@ pub mod actions {
                 } else {
                     if choice != saves::NEW_WORLD {
                         saves::validate_save_path(choice).map_err(unprocessable)?;
-                        if !exists(wings, choice).await? {
-                            return Err(not_found("no such save"));
-                        }
+                        require_save(wings, choice).await?;
                     }
                     wings
                         .write(
@@ -327,13 +346,13 @@ pub mod actions {
                     // no save named: the world as it is now
                     None => {
                         ctx.require_running()?;
-                        saves::save_now(wings).await.map_err(conflict)?;
+                        saves::save_now(wings, saves::PANEL_SLOT)
+                            .await
+                            .map_err(conflict)?;
                         saves::PANEL_SLOT.to_string()
                     }
                 };
-                if !exists(wings, &source).await? {
-                    return Err(not_found("no such save"));
-                }
+                require_save(wings, &source).await?;
                 let file = saves::create_backup(wings, &source, "manual").await?;
                 backup = Some(file.clone());
                 format!("{source} archived as {file}")
@@ -353,7 +372,9 @@ pub mod actions {
                         name
                     }
                 };
-                if exists(wings, &target).await? {
+                let replace = exists(wings, &target).await?;
+                if replace {
+                    require_save(wings, &target).await?;
                     if !data.overwrite {
                         return Err(conflict(format!(
                             "a save named {target} exists: choose another name or replace it"
@@ -365,9 +386,8 @@ pub mod actions {
                         ));
                     }
                     backup = Some(saves::create_backup(wings, &target, "before-restore").await?);
-                    wings.delete(meitou::SAVE_DIR, &[target.as_str()]).await?;
                 }
-                saves::restore(wings, file, &target).await?;
+                saves::restore(wings, file, &target, replace).await?;
                 format!("{file} restored as {target}")
             }
             "duplicate" | "rename" => {
@@ -379,9 +399,7 @@ pub mod actions {
                     Some((group, _)) => format!("{group}/{target}"),
                     None => target.to_string(),
                 };
-                if !exists(wings, name).await? {
-                    return Err(not_found("no such save"));
-                }
+                require_save(wings, name).await?;
                 if exists(wings, &target_path).await? {
                     return Err(conflict(format!("a save named {target} exists")));
                 }
@@ -396,9 +414,7 @@ pub mod actions {
             "delete" => {
                 ctx.require_stable()?;
                 let name = save_path(&data.name)?;
-                if !exists(wings, name).await? {
-                    return Err(not_found("no such save"));
-                }
+                require_save(wings, name).await?;
                 if data.backup_first {
                     backup = Some(saves::create_backup(wings, name, "before-delete").await?);
                 }
@@ -443,6 +459,13 @@ pub mod actions {
     #[cfg(test)]
     mod tests {
         use super::*;
+
+        #[test]
+        fn grouped_load_argument() {
+            assert_eq!(load_argument("Run 1/Day 2").unwrap(), "\"Run 1/Day 2\"");
+            assert!(load_argument("../Day 2").is_err());
+            assert!(load_argument("one/two/three").is_err());
+        }
 
         #[test]
         fn import_flags() {

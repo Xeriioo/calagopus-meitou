@@ -353,28 +353,33 @@ pub async fn create_backup(
 
 /// Unpacks an archive of the backup folder and puts the save it holds at `data/save/<target>`.
 /// The archive may hold the save folder or the folder's content.
-pub async fn restore(wings: &Wings<'_>, file: &str, target: &str) -> Result<(), ApiResponse> {
+pub async fn restore(
+    wings: &Wings<'_>,
+    file: &str,
+    target: &str,
+    replace: bool,
+) -> Result<(), ApiResponse> {
     let staging = format!("{:016x}", rand::random::<u64>());
     let staging_dir = format!("{}/{staging}", meitou::RESTORE_DIR);
-    // moved, not copied: a save archive is hundreds of MB
+    // Never move the only copy of an archive into a directory scheduled for cleanup.
+    let copy = format!(".restore-{staging}");
     wings
-        .rename(
-            "data/.meitou",
-            &format!("backups/{file}"),
-            &format!("restore/{staging}/{file}"),
-        )
+        .copy(&format!("{}/{file}", meitou::BACKUP_DIR), &copy)
         .await?;
-    let unpacked = wings.decompress(&staging_dir, file).await;
-    let put_back = wings
+    if let Err(err) = wings
         .rename(
             "data/.meitou",
+            &format!("backups/{copy}"),
             &format!("restore/{staging}/{file}"),
-            &format!("backups/{file}"),
         )
-        .await;
+        .await
+    {
+        let _ = wings.delete(meitou::BACKUP_DIR, &[copy.as_str()]).await;
+        return Err(err);
+    }
     let result = async {
-        unpacked?;
-        put_back?;
+        wings.decompress(&staging_dir, file).await?;
+        wings.delete(&staging_dir, &[file]).await?;
         let found = find_save(wings, &staging_dir).await?;
         let from = match found.as_deref() {
             Some("") => format!(".meitou/restore/{staging}"),
@@ -385,7 +390,28 @@ pub async fn restore(wings: &Wings<'_>, file: &str, target: &str) -> Result<(), 
                 ));
             }
         };
-        wings.rename("data", &from, &format!("save/{target}")).await
+        let destination = format!("save/{target}");
+        if !replace {
+            return wings.rename("data", &from, &destination).await;
+        }
+
+        // Only displace a validated slot after extraction. Keep the rollback folder
+        // outside staging so even a failed rollback survives cleanup.
+        let rollback = format!("previous-{staging}");
+        let previous = format!(".meitou/restore/{rollback}");
+        wings.rename("data", &destination, &previous).await?;
+        if let Err(err) = wings.rename("data", &from, &destination).await {
+            if wings.rename("data", &previous, &destination).await.is_err() {
+                return Err(crate::routes::context::conflict(format!(
+                    "restore failed; the previous save remains at data/{previous}"
+                )));
+            }
+            return Err(err);
+        }
+        let _ = wings
+            .delete(meitou::RESTORE_DIR, &[rollback.as_str()])
+            .await;
+        Ok(())
     }
     .await;
     let _ = wings.delete(meitou::RESTORE_DIR, &[staging.as_str()]).await;
@@ -456,11 +482,20 @@ pub async fn start_supported(wings: &Wings<'_>) -> bool {
     )
 }
 
-/// Saves the running world to [`PANEL_SLOT`] and waits for the write.
-pub async fn save_now(wings: &Wings<'_>) -> Result<(), String> {
+/// Never overwrite the slot we are about to load or import.
+pub fn safety_slot(source: &str) -> &'static str {
+    if source.eq_ignore_ascii_case(PANEL_SLOT) {
+        "panel-before-load"
+    } else {
+        PANEL_SLOT
+    }
+}
+
+/// Saves the running world to a panel slot and waits for the write.
+pub async fn save_now(wings: &Wings<'_>, slot: &str) -> Result<(), String> {
     let admin = Admin::connect(wings).await.map_err(|err| err.0)?;
     let reply = admin
-        .command(&format!("save {PANEL_SLOT}"))
+        .command(&format!("save {slot}"))
         .await
         .map_err(|err| err.0)?;
     if reply.starts_with("saved") {
@@ -564,7 +599,7 @@ async fn check_server(state: &State, server: &Server) -> Result<(), String> {
 
     let saved_now = active
         && schedule.save_first
-        && match save_now(&wings).await {
+        && match save_now(&wings, PANEL_SLOT).await {
             Ok(()) => true,
             Err(err) => {
                 tracing::debug!(server = %server.uuid, "meitou backups: {err}");
@@ -629,6 +664,13 @@ pub async fn run(state: &State) -> Result<(), anyhow::Error> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn safety_slot_never_overwrites_source() {
+        for name in [PANEL_SLOT, "PANEL-BACKUP", "panel-before-load", "quicksave"] {
+            assert!(!safety_slot(name).eq_ignore_ascii_case(name));
+        }
+    }
 
     #[test]
     fn backup_names_round_trip() {
