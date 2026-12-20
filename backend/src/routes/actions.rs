@@ -17,13 +17,13 @@ pub mod post {
 
     #[derive(ToSchema, Deserialize)]
     pub struct Payload {
-        /// kick, ban, unban, mute, unmute, unstuck, say, save, speed, time or weather.
+        /// kick, warn, ban, unban, mute, unmute, unstuck, say, save, speed, time or weather.
         action: String,
         /// The player's identity (or a name without spaces).
         target: Option<String>,
         /// Ban length in minutes, 0 for permanent.
         minutes: Option<u32>,
-        /// Ban reason, or the announce text for `say`.
+        /// Ban or warning reason, or the announce text for `say`.
         text: Option<String>,
         /// Save name for `save` (the quicksave when empty); `speed`: pause, auto or 0.25-10;
         /// `time`: hh:mm or +hours; `weather`: none, dust, acid or off.
@@ -55,7 +55,7 @@ pub mod post {
         shared::Payload(data): shared::Payload<Payload>,
     ) -> ApiResponseResult {
         let permission = match data.action.as_str() {
-            "kick" | "ban" | "unban" | "mute" | "unmute" | "unstuck" => "meitou.players",
+            "kick" | "warn" | "ban" | "unban" | "mute" | "unmute" | "unstuck" => "meitou.players",
             "say" => "meitou.chat",
             "save" | "speed" | "time" | "weather" => "meitou.world",
             _ => return Err(not_found("unknown action")),
@@ -92,6 +92,13 @@ pub mod post {
                 format!("ban {} {minutes} {reason}", target()?)
                     .trim_end()
                     .to_string()
+            }
+            "warn" => {
+                let reason = meitou::clean_text(data.text.as_deref().unwrap_or_default(), 200)?;
+                if reason.is_empty() {
+                    return Err("a warning needs a reason".into());
+                }
+                format!("warn {} {reason}", target()?)
             }
             "unstuck" => {
                 let mut line = format!("unstuck {}", target()?);
@@ -187,6 +194,13 @@ pub mod post {
                 command_line(&payload("kick")).unwrap(),
                 "kick 76561198000000001"
             );
+            assert_eq!(
+                command_line(&payload("warn")).unwrap(),
+                "warn 76561198000000001 griefing"
+            );
+            let mut warn = payload("warn");
+            warn.text = Some("  ".into());
+            assert!(command_line(&warn).is_err());
             assert_eq!(command_line(&payload("say")).unwrap(), "say griefing");
             assert_eq!(command_line(&payload("save")).unwrap(), "save");
             let mut save = payload("save");

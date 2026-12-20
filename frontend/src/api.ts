@@ -70,12 +70,32 @@ const banSchema = z.object({
   until: z.string().optional(),
 });
 
+const warningSchema = z.object({
+  id: z.number(),
+  identity: z.string(),
+  name: z.string(),
+  reason: z.string(),
+  by: z.string(),
+  at: z.string(),
+  seen: z.string().optional(),
+});
+
 export type Player = z.infer<typeof playerSchema>;
 export type Ban = z.infer<typeof banSchema>;
+export type Warning = z.infer<typeof warningSchema>;
 
-export const getPlayers = async (serverUuid: string): Promise<{ players: Player[]; bans: Ban[] }> => {
+/** `warnings` is null on servers older than Meitou 0.39. */
+export const getPlayers = async (
+  serverUuid: string,
+): Promise<{ players: Player[]; bans: Ban[]; warnings: Warning[] | null }> => {
   const { data } = await axiosInstance.get(`${apiBase(serverUuid)}/players`);
-  return z.object({ players: z.array(playerSchema), bans: z.array(banSchema) }).parse(data);
+  return z
+    .object({
+      players: z.array(playerSchema),
+      bans: z.array(banSchema),
+      warnings: z.array(warningSchema).nullable().default(null),
+    })
+    .parse(data);
 };
 
 export const SAVE_DIR = 'data/save';
@@ -263,6 +283,7 @@ export const getMapImage = async (serverUuid: string): Promise<Blob> => {
 
 export type ActionName =
   | 'kick'
+  | 'warn'
   | 'ban'
   | 'unban'
   | 'mute'

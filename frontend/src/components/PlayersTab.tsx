@@ -33,7 +33,7 @@ export default function PlayersTab({ serverUuid, canManage, canConsole, locate, 
   const { t: tExt } = useExtTranslations();
   const [search, setSearch] = useState('');
   const [roster, setRoster] = useState<Player | null>(null);
-  const [banning, setBanning] = useState<Player | null>(null);
+  const [sanction, setSanction] = useState<{ player: Player; action: 'ban' | 'warn' } | null>(null);
   const query = useQuery({
     queryKey: queryKey(serverUuid, 'players'),
     queryFn: () => getPlayers(serverUuid),
@@ -43,6 +43,7 @@ export default function PlayersTab({ serverUuid, canManage, canConsole, locate, 
   if (query.isError) return <Alert color='red'>{httpErrorToHuman(query.error)}</Alert>;
   const players = (query.data?.players ?? []).filter((p) => matches(search, p.name, p.faction, p.identity));
   const bans = (query.data?.bans ?? []).filter((b) => matches(search, b.name, b.identity, b.reason, b.by));
+  const warnings = query.data?.warnings?.filter((w) => matches(search, w.name, w.identity, w.reason, w.by)) ?? null;
   const playerAction = (action: ActionName, player: Player) =>
     act(
       { action, target: player.identity },
@@ -131,7 +132,12 @@ export default function PlayersTab({ serverUuid, canManage, canConsole, locate, 
                           {tExt('tools.unstuck', {})}
                         </Menu.Item>
                         <Menu.Divider />
-                        <Menu.Item color='red' onClick={() => setBanning(player)}>
+                        {query.data?.warnings && (
+                          <Menu.Item color='orange' onClick={() => setSanction({ player, action: 'warn' })}>
+                            {tExt('players.actions.warn', {})}
+                          </Menu.Item>
+                        )}
+                        <Menu.Item color='red' onClick={() => setSanction({ player, action: 'ban' })}>
                           {tExt('players.actions.ban', {})}
                         </Menu.Item>
                       </Menu.Dropdown>
@@ -188,6 +194,45 @@ export default function PlayersTab({ serverUuid, canManage, canConsole, locate, 
         )}
       </TitleCard>
 
+      {warnings && (
+        <TitleCard title={tExt('players.warnings', {})}>
+          {warnings.length === 0 ? (
+            <p className='text-sm opacity-70'>{tExt(search ? 'tools.noResults' : 'players.noWarnings', {})}</p>
+          ) : (
+            <Table
+              columns={[
+                tExt('players.columns.player', {}),
+                tExt('players.columns.reason', {}),
+                tExt('players.columns.date', {}),
+                { name: '' },
+              ]}
+            >
+              {warnings.map((warning) => (
+                <TableRow key={warning.id}>
+                  <TableData>
+                    <span className='font-medium'>{warning.name}</span>
+                    <span className='ml-2 text-xs opacity-60'>{tExt('players.by', { name: warning.by })}</span>
+                  </TableData>
+                  <TableData>{warning.reason}</TableData>
+                  <TableData>{new Date(warning.at).toLocaleString()}</TableData>
+                  <TableData>
+                    {warning.seen ? (
+                      <Badge color='green' variant='light'>
+                        {tExt('players.confirmed', { date: new Date(warning.seen).toLocaleString() })}
+                      </Badge>
+                    ) : (
+                      <Badge color='orange' variant='light'>
+                        {tExt('players.unconfirmed', {})}
+                      </Badge>
+                    )}
+                  </TableData>
+                </TableRow>
+              ))}
+            </Table>
+          )}
+        </TitleCard>
+      )}
+
       {roster && (
         <Squad
           serverUuid={serverUuid}
@@ -197,30 +242,57 @@ export default function PlayersTab({ serverUuid, canManage, canConsole, locate, 
           close={() => setRoster(null)}
         />
       )}
-      <BanModal key={banning?.identity} player={banning} onClose={() => setBanning(null)} act={act} />
+      {sanction && (
+        <SanctionModal
+          key={sanction.action + sanction.player.identity}
+          {...sanction}
+          onClose={() => setSanction(null)}
+          act={act}
+        />
+      )}
     </div>
   );
 }
 
-function BanModal({ player, onClose, act }: { player: Player | null; onClose: () => void; act: Runner }) {
+function SanctionModal({
+  player,
+  action,
+  onClose,
+  act,
+}: {
+  player: Player;
+  action: 'ban' | 'warn';
+  onClose: () => void;
+  act: Runner;
+}) {
   const { t: tExt } = useExtTranslations();
   const [minutes, setMinutes] = useState<number>(0);
   const [reason, setReason] = useState('');
   const [busy, setBusy] = useState(false);
+  const ban = action === 'ban';
 
   return (
-    <Modal opened={player !== null} onClose={onClose} title={tExt('players.banTitle', { player: player?.name ?? '' })}>
+    <Modal
+      opened
+      onClose={onClose}
+      title={tExt(ban ? 'players.banTitle' : 'players.warnTitle', { player: player.name })}
+    >
       <div className='flex flex-col gap-3'>
-        <NumberInput
-          label={tExt('players.banMinutes', {})}
-          description={tExt('players.banMinutesHint', {})}
-          min={0}
-          value={minutes}
-          onChange={(value) => setMinutes(typeof value === 'number' ? value : 0)}
-        />
+        {ban ? (
+          <NumberInput
+            label={tExt('players.banMinutes', {})}
+            description={tExt('players.banMinutesHint', {})}
+            min={0}
+            value={minutes}
+            onChange={(value) => setMinutes(typeof value === 'number' ? value : 0)}
+          />
+        ) : (
+          <p className='text-sm opacity-70'>{tExt('players.warnHint', {})}</p>
+        )}
         <TextInput
           label={tExt('players.banReason', {})}
           maxLength={200}
+          required={!ban}
           value={reason}
           onChange={(event) => setReason(event.currentTarget.value)}
         />
@@ -229,24 +301,22 @@ function BanModal({ player, onClose, act }: { player: Player | null; onClose: ()
             {tExt('common.cancel', {})}
           </Button>
           <Button
-            color='red'
+            color={ban ? 'red' : 'orange'}
             loading={busy}
+            disabled={!ban && reason.trim() === ''}
             onClick={async () => {
-              if (!player) return;
               setBusy(true);
               const ok = await act(
-                { action: 'ban', target: player.identity, minutes, text: reason },
-                tExt('players.done.ban', { player: player.name }),
+                ban
+                  ? { action, target: player.identity, minutes, text: reason }
+                  : { action, target: player.identity, text: reason },
+                tExt(`players.done.${action}`, { player: player.name }),
               );
               setBusy(false);
-              if (ok) {
-                setReason('');
-                setMinutes(0);
-                onClose();
-              }
+              if (ok) onClose();
             }}
           >
-            {tExt('players.actions.ban', {})}
+            {tExt(`players.actions.${action}`, {})}
           </Button>
         </div>
       </div>

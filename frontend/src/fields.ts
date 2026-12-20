@@ -63,15 +63,16 @@ export const SETTING_GROUPS: SettingGroup[] = [
       sw('freezeOffline'),
       sw('noOfflineRaids'),
       sw('offlineCagesOpen'),
-      { ...int('charactersPerPlayer', 1, 256, 10), mode: 'clans' },
+      sw('allowNonLatinNames'),
+      { ...int('charactersPerPlayer', 1, 2048, 10), mode: 'clans' },
     ],
   },
   {
     id: 'coop',
     fields: [
-      { ...int('coopFactionSize', 1, 256, 30), mode: 'coop' },
-      { ...int('coopSquadSize', 1, 256, 20), mode: 'coop' },
-      { ...int('coopMaxSquads', 1, 256, 10), mode: 'coop' },
+      { ...int('coopFactionSize', 1, 2048, 30), mode: 'coop' },
+      { ...int('coopSquadSize', 1, 2048, 20), mode: 'coop' },
+      { ...int('coopMaxSquads', 1, 2048, 10), mode: 'coop' },
     ],
   },
   {
@@ -87,6 +88,8 @@ export const SETTING_GROUPS: SettingGroup[] = [
   {
     id: 'world',
     fields: [
+      int('bossAttackSlots', 1, 5, 1),
+      int('bossLeash', 0, 500, 500),
       int('bossRespawn', 0, 2400, 0),
       int('bossGuards', 1, 10, 1),
       int('bossGuardRespawn', 0, 2400, 0),
@@ -95,6 +98,7 @@ export const SETTING_GROUPS: SettingGroup[] = [
       int('uniqueRespawn', 0, 2400, 0),
       int('barRecruitRespawn', 0, 2400, 0),
       sw('noTakeovers'),
+      sw('npcRelationsChange'),
     ],
   },
   {
