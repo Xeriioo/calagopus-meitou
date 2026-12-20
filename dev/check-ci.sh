@@ -23,8 +23,15 @@ command -v pnpm >/dev/null || npm install -g --silent "pnpm@$PNPM_VERSION"
 node --experimental-strip-types --test "$ROOT/dev/world.test.mjs"
 rustup component add rustfmt clippy >/dev/null
 
-if [ ! -d "$PANEL_DIR/.git" ]; then
+# CI keeps the checkout (and its target/) between runs as panel-<ref>; drop older refs.
+mkdir -p "$(dirname "$PANEL_DIR")"
+if [ "$(basename "$PANEL_DIR")" = "panel-$PANEL_REF" ]; then
+  find "$(dirname "$PANEL_DIR")" -maxdepth 1 -name 'panel-*' ! -name "panel-$PANEL_REF" -exec rm -rf {} +
+fi
+if [ ! -f "$PANEL_DIR/.cloned" ]; then
+  rm -rf "$PANEL_DIR"
   git clone --quiet --depth 1 --branch "$PANEL_REF" https://github.com/calagopus/panel.git "$PANEL_DIR"
+  touch "$PANEL_DIR/.cloned"
 fi
 
 rm -rf "$PANEL_DIR/backend-extensions/$ID" "$PANEL_DIR/frontend/extensions/$ID"

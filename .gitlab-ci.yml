@@ -1,5 +1,8 @@
-# check: builds the extension inside a panel checkout (rustfmt, clippy, tests, typecheck, biome,
+# check: builds the extension inside a panel checkout (rustfmt, clippy, tests, typecheck, oxlint,
 # frontend build). The runner is capped; cargo runs two jobs so the host keeps its memory.
+# The panel checkout, its target/ and the cargo and pnpm stores live in the runner's persistent
+# /cache volume, so only the extension recompiles after the first run (~20 min cold).
+# It runs on merge requests and tags: a merge to main was already checked in its MR.
 # package: the installable archive, on the default branch and tags.
 stages:
   - check
@@ -9,21 +12,20 @@ check:
   stage: check
   image: rust:1.99-bookworm
   timeout: 2h
+  # one job at a time: they share the panel checkout and its target/
+  resource_group: panel-build
   variables:
     CARGO_BUILD_JOBS: "2"
     CARGO_INCREMENTAL: "0"
-    CARGO_HOME: "$CI_PROJECT_DIR/.cargo-home"
-    npm_config_store_dir: "$CI_PROJECT_DIR/.pnpm-store"
-  cache:
-    key: panel-release-1.2.11
-    # registry only: the panel's target/ is several GB and the runner cache shares /mnt/cache
-    paths:
-      - .cargo-home/registry
+    BUILD_CACHE: /cache/build/$CI_PROJECT_PATH
+    PANEL_REF: release-1.2.11
+    PANEL_DIR: $BUILD_CACHE/panel-$PANEL_REF
+    CARGO_HOME: $BUILD_CACHE/cargo-home
+    npm_config_store_dir: $BUILD_CACHE/pnpm-store
   script:
     - bash dev/check-ci.sh
   rules:
     - if: $CI_PIPELINE_SOURCE == "merge_request_event"
-    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
     - if: $CI_COMMIT_TAG
 
 package:
