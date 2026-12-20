@@ -47,6 +47,7 @@ import {
   runSaveAction,
   saveBackupSchedule,
 } from '../api.ts';
+import { matches } from '../lib/world.ts';
 import { useExtTranslations } from '../translations.ts';
 
 const INTERVALS = [30, 60, 120, 180, 360, 720, 1440, 2880, 10080];
@@ -98,6 +99,8 @@ export default function SavesTab({
   const queryClient = useQueryClient();
   const key = queryKey(serverUuid, 'saves');
   const query = useQuery({ queryKey: key, queryFn: () => getSaves(serverUuid), refetchInterval: 20_000 });
+  const [saveSearch, findSave] = useState('');
+  const [archiveSearch, findArchive] = useState('');
   const [dialog, setDialog] = useState<Dialog | null>(null);
   const [confirmReset, setConfirmReset] = useState(false);
   const [resetPending, setResetPending] = useState(false);
@@ -189,6 +192,8 @@ export default function SavesTab({
     );
   }
 
+  const saves = data.saves.filter((save) => matches(saveSearch, save.name, save.kind, save.modified));
+  const backups = data.backups.filter((file) => matches(archiveSearch, file.file, file.kind, file.save, file.created));
   const newest = data.saves[0]?.name;
   const totalSize = data.saves.reduce((sum, save) => sum + (save.size ?? 0), 0);
   const backupsSize = data.backups.reduce((sum, backup) => sum + backup.size, 0);
@@ -224,6 +229,7 @@ export default function SavesTab({
                 className='max-w-96'
                 label={tExt('saves.next.choose', {})}
                 description={tExt('saves.next.hint', {})}
+                searchable
                 allowDeselect={false}
                 value={data.next_start ?? NEWEST}
                 disabled={busy !== null}
@@ -271,7 +277,15 @@ export default function SavesTab({
             )}
           </div>
         )}
-        {data.saves.length === 0 ? (
+        <TextInput
+          className='mb-2'
+          value={saveSearch}
+          placeholder={tExt('tools.findSave', {})}
+          onChange={(e) => findSave(e.currentTarget.value)}
+        />
+        {saves.length === 0 && data.saves.length > 0 ? (
+          <p>{tExt('tools.noResults', {})}</p>
+        ) : data.saves.length === 0 ? (
           <p className='text-sm opacity-70'>{tExt('saves.empty', {})}</p>
         ) : (
           <Table
@@ -282,7 +296,7 @@ export default function SavesTab({
               { name: '' },
             ]}
           >
-            {data.saves.map((save) => (
+            {saves.map((save) => (
               <TableRow key={save.name}>
                 <TableData>
                   <div className='flex flex-wrap items-center gap-2'>
@@ -402,7 +416,15 @@ export default function SavesTab({
             )}
           </div>
         )}
-        {data.backups.length === 0 ? (
+        <TextInput
+          className='mb-2'
+          value={archiveSearch}
+          placeholder={tExt('tools.findArchive', {})}
+          onChange={(e) => findArchive(e.currentTarget.value)}
+        />
+        {backups.length === 0 && data.backups.length > 0 ? (
+          <p>{tExt('tools.noResults', {})}</p>
+        ) : data.backups.length === 0 ? (
           <p className='text-sm opacity-70'>{tExt('saves.backups.empty', {})}</p>
         ) : (
           <Table
@@ -413,7 +435,7 @@ export default function SavesTab({
               { name: '' },
             ]}
           >
-            {data.backups.map((backup) => (
+            {backups.map((backup) => (
               <TableRow key={backup.file}>
                 <TableData>
                   <div className='flex flex-wrap items-center gap-2'>

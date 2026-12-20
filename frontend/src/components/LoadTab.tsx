@@ -1,11 +1,13 @@
 import { AreaChart } from '@mantine/charts';
-import { useQuery } from '@tanstack/react-query';
-import { useMemo } from 'react';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useMemo, useState } from 'react';
 import { httpErrorToHuman } from '@/api/axios.ts';
+import Button from '@/elements/buttons/Button.tsx';
 import TitleCard from '@/elements/data-display/TitleCard.tsx';
 import Alert from '@/elements/feedback/Alert.tsx';
-import { getLive, getLoad, queryKey } from '../api.ts';
+import { getLive, getLoad, queryKey, type LoadReply } from '../api.ts';
 import { formatBytes } from '../fields.ts';
+import { fetchSamples } from '../lib/world.ts';
 import { useExtTranslations } from '../translations.ts';
 
 type Json = Record<string, unknown>;
@@ -22,9 +24,12 @@ const time = (seconds: number) =>
 /** The world's tick time and the updates sent to players since the server started, plus live figures. */
 export default function LoadTab({ serverUuid }: { serverUuid: string }) {
   const { t: tExt } = useExtTranslations();
+  const [minutes, setMinutes] = useState(60);
+  const client = useQueryClient();
+  const key = queryKey(serverUuid, 'load');
   const load = useQuery({
-    queryKey: queryKey(serverUuid, 'load'),
-    queryFn: () => getLoad(serverUuid),
+    queryKey: key,
+    queryFn: () => fetchSamples(client.getQueryData<LoadReply>(key), (since) => getLoad(serverUuid, since)),
     refetchInterval: 10000,
   });
   const live = useQuery({
@@ -35,13 +40,15 @@ export default function LoadTab({ serverUuid }: { serverUuid: string }) {
 
   const data = useMemo(
     () =>
-      (load.data?.samples ?? []).map(([at, tick, sends, players]) => ({
-        t: time(at),
-        tick: Math.round(tick * 10) / 10,
-        sends: Math.round(sends * 10) / 10,
-        players,
-      })),
-    [load.data],
+      (load.data?.samples ?? [])
+        .filter((row) => row[0] >= (load.data?.samples.at(-1)?.[0] ?? 0) - minutes * 60)
+        .map(([at, tick, sends, players]) => ({
+          t: time(at),
+          tick,
+          sends: Math.round(sends * 10) / 10,
+          players,
+        })),
+    [load.data, minutes],
   );
 
   const sample = (live.data?.sample ?? live.data) as Json | undefined;
@@ -51,6 +58,9 @@ export default function LoadTab({ serverUuid }: { serverUuid: string }) {
   const characters = pick(sample, 'characters');
   const world = pick(sample, 'world');
 
+  const durations = data.map((row) => row.tick).sort((a, b) => a - b);
+  const p95 = durations[Math.ceil(durations.length * 0.95) - 1];
+  const budget = load.data?.tickBudget ?? 0;
   const tiles: { label: string; value: string | undefined }[] = [
     { label: tExt('load.tick', {}), value: numberOf(tick, 'ms')?.toFixed(1).concat(' ms') },
     { label: tExt('load.speed', {}), value: numberOf(tick, 'speed')?.toString().concat('x') },
@@ -70,6 +80,10 @@ export default function LoadTab({ serverUuid }: { serverUuid: string }) {
         numberOf(process, 'workingSet') !== undefined ? formatBytes(numberOf(process, 'workingSet') ?? 0) : undefined,
     },
     { label: tExt('load.cores', {}), value: numberOf(process, 'cores')?.toFixed(2) },
+    { label: tExt('tools.tickRate', {}), value: numberOf(tick, 'perSecond')?.toFixed(1) },
+    { label: tExt('tools.simulated', {}), value: numberOf(characters, 'simulated')?.toLocaleString() },
+    { label: tExt('tools.buildings', {}), value: numberOf(world, 'buildings')?.toLocaleString() },
+    { label: tExt('tools.items', {}), value: numberOf(world, 'items')?.toLocaleString() },
   ];
 
   return (
@@ -82,6 +96,22 @@ export default function LoadTab({ serverUuid }: { serverUuid: string }) {
             <div className='font-mono text-lg tabular-nums'>{tile.value ?? '—'}</div>
           </div>
         ))}
+      </div>
+      <div className='flex flex-wrap items-center gap-2'>
+        {[15, 60, 360, 1440].map((m) => (
+          <Button size='xs' key={m} variant={minutes === m ? 'filled' : 'default'} onClick={() => setMinutes(m)}>
+            {m < 60 ? m + ' min' : m / 60 + ' h'}
+          </Button>
+        ))}
+        {p95 != null && (
+          <span className='text-sm'>
+            {tExt('tools.percentile', {
+              ms: String(p95),
+              count: String(data.filter((row) => row.tick > budget).length),
+              total: String(data.length),
+            })}
+          </span>
+        )}
       </div>
       <TitleCard title={tExt('load.tickChart', { budget: String(load.data?.tickBudget ?? 33.3) })}>
         <AreaChart

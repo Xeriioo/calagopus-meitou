@@ -72,11 +72,12 @@ impl<'w, 'a> Admin<'w, 'a> {
     }
 
     /// Sends one request and returns the answer, whatever its status.
-    pub async fn send(
+    async fn send(
         &self,
         method: &str,
         path_and_query: &str,
         json_body: Option<&[u8]>,
+        timeout: Duration,
     ) -> Result<Response, AdminError> {
         if !path_and_query.starts_with('/') || path_and_query.chars().any(char::is_control) {
             return Err(unavailable("invalid admin path"));
@@ -123,7 +124,7 @@ impl<'w, 'a> Admin<'w, 'a> {
             }
             Ok::<_, std::io::Error>(raw)
         };
-        let raw = match tokio::time::timeout(REQUEST_TIMEOUT, exchange).await {
+        let raw = match tokio::time::timeout(timeout, exchange).await {
             Ok(Ok(raw)) => raw,
             Ok(Err(err)) => {
                 tracing::debug!("meitou admin request failed: {err}");
@@ -141,13 +142,22 @@ impl<'w, 'a> Admin<'w, 'a> {
 
     /// GET returning the body of a 2xx answer, with the server's errors mapped.
     pub async fn get(&self, path_and_query: &str) -> Result<Response, AdminError> {
-        checked(self.send("GET", path_and_query, None).await?)
+        checked(
+            self.send("GET", path_and_query, None, REQUEST_TIMEOUT)
+                .await?,
+        )
     }
 
     /// Runs one console command (the same dispatcher as RCON) and returns its text answer.
     pub async fn command(&self, line: &str) -> Result<String, AdminError> {
         let body = serde_json::to_vec(line).map_err(|err| unavailable(err.to_string()))?;
-        Ok(checked(self.send("POST", "/api/rcon", Some(&body)).await?)?.text())
+        // The game can wait five minutes for a save to finish before replying.
+        let timeout = match line.split_whitespace().next() {
+            Some("save" | "stop") => Duration::from_secs(310),
+            _ => REQUEST_TIMEOUT,
+        };
+        let response = self.send("POST", "/api/rcon", Some(&body), timeout).await?;
+        Ok(checked(response)?.text())
     }
 }
 

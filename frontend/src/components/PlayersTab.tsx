@@ -1,6 +1,6 @@
 import { faEllipsis, faUsers } from '@fortawesome/free-solid-svg-icons';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { httpErrorToHuman } from '@/api/axios.ts';
 import ActionIcon from '@/elements/buttons/ActionIcon.tsx';
@@ -14,18 +14,25 @@ import NumberInput from '@/elements/input/NumberInput.tsx';
 import TextInput from '@/elements/input/TextInput.tsx';
 import { Modal } from '@/elements/modals/Modal.tsx';
 import Menu from '@/elements/overlays/Menu.tsx';
+import { useToast } from '@/providers/ToastProvider.tsx';
 import type { Runner } from '../lib/useAction.ts';
-import { type ActionName, type Player, getPlayers, queryKey } from '../api.ts';
+import type { Place } from '../lib/world.ts';
+import { type ActionName, type Player, getCharacters, runCommand, getPlayers, queryKey } from '../api.ts';
+import { coordinates, matches } from '../lib/world.ts';
 import { useExtTranslations } from '../translations.ts';
 
 interface Props {
   serverUuid: string;
   canManage: boolean;
+  canConsole: boolean;
+  locate: (point: Place) => void;
   act: Runner;
 }
 
-export default function PlayersTab({ serverUuid, canManage, act }: Props) {
+export default function PlayersTab({ serverUuid, canManage, canConsole, locate, act }: Props) {
   const { t: tExt } = useExtTranslations();
+  const [search, setSearch] = useState('');
+  const [roster, setRoster] = useState<Player | null>(null);
   const [banning, setBanning] = useState<Player | null>(null);
   const query = useQuery({
     queryKey: queryKey(serverUuid, 'players'),
@@ -34,8 +41,8 @@ export default function PlayersTab({ serverUuid, canManage, act }: Props) {
   });
 
   if (query.isError) return <Alert color='red'>{httpErrorToHuman(query.error)}</Alert>;
-  const players = query.data?.players ?? [];
-  const bans = query.data?.bans ?? [];
+  const players = (query.data?.players ?? []).filter((p) => matches(search, p.name, p.faction, p.identity));
+  const bans = (query.data?.bans ?? []).filter((b) => matches(search, b.name, b.identity, b.reason, b.by));
   const playerAction = (action: ActionName, player: Player) =>
     act(
       { action, target: player.identity },
@@ -44,8 +51,18 @@ export default function PlayersTab({ serverUuid, canManage, act }: Props) {
 
   return (
     <div className='flex flex-col gap-4'>
+      <TextInput
+        className='max-w-md'
+        placeholder={tExt('tools.playerSearch', {})}
+        value={search}
+        onChange={(e) => setSearch(e.currentTarget.value)}
+      />
       {players.length === 0 ? (
-        <EmptyState icon={faUsers} title={tExt('players.title', {})} description={tExt('players.empty', {})} />
+        <EmptyState
+          icon={faUsers}
+          title={tExt('players.title', {})}
+          description={tExt(search ? 'tools.noResults' : 'players.empty', {})}
+        />
       ) : (
         <Table
           columns={[
@@ -82,30 +99,45 @@ export default function PlayersTab({ serverUuid, canManage, act }: Props) {
                 <span className='font-mono text-xs opacity-70'>{player.identity}</span>
               </TableData>
               <TableData>
-                {canManage && (
-                  <Menu position='bottom-end' withinPortal>
-                    <Menu.Target>
-                      <ActionIcon variant='subtle' color='gray' aria-label={tExt('players.columns.actions', {})}>
-                        <FontAwesomeIcon icon={faEllipsis} />
-                      </ActionIcon>
-                    </Menu.Target>
-                    <Menu.Dropdown>
-                      <Menu.Item disabled={!player.connected} onClick={() => playerAction('kick', player)}>
-                        {tExt('players.actions.kick', {})}
-                      </Menu.Item>
-                      <Menu.Item onClick={() => playerAction(player.muted ? 'unmute' : 'mute', player)}>
-                        {tExt(player.muted ? 'players.actions.unmute' : 'players.actions.mute', {})}
-                      </Menu.Item>
-                      <Menu.Item onClick={() => playerAction('unstuck', player)}>
-                        {tExt('players.actions.unstuck', {})}
-                      </Menu.Item>
-                      <Menu.Divider />
-                      <Menu.Item color='red' onClick={() => setBanning(player)}>
-                        {tExt('players.actions.ban', {})}
-                      </Menu.Item>
-                    </Menu.Dropdown>
-                  </Menu>
-                )}
+                <div className='flex items-center gap-1'>
+                  <Button size='xs' variant='light' onClick={() => setRoster(player)}>
+                    {tExt('tools.squad', {})}
+                  </Button>
+                  {canManage && (
+                    <Menu position='bottom-end' withinPortal>
+                      <Menu.Target>
+                        <ActionIcon variant='subtle' color='gray' aria-label={tExt('players.columns.actions', {})}>
+                          <FontAwesomeIcon icon={faEllipsis} />
+                        </ActionIcon>
+                      </Menu.Target>
+                      <Menu.Dropdown>
+                        <Menu.Item disabled={!player.connected} onClick={() => playerAction('kick', player)}>
+                          {tExt('players.actions.kick', {})}
+                        </Menu.Item>
+                        <Menu.Item onClick={() => playerAction(player.muted ? 'unmute' : 'mute', player)}>
+                          {tExt(player.muted ? 'players.actions.unmute' : 'players.actions.mute', {})}
+                        </Menu.Item>
+                        <Menu.Item onClick={() => playerAction('unstuck', player)}>
+                          {tExt('players.actions.unstuck', {})}
+                        </Menu.Item>
+                        <Menu.Item
+                          onClick={() =>
+                            act(
+                              { action: 'unstuck', target: player.identity, all: true },
+                              tExt('players.done.unstuck', { player: player.name }),
+                            )
+                          }
+                        >
+                          {tExt('tools.unstuck', {})}
+                        </Menu.Item>
+                        <Menu.Divider />
+                        <Menu.Item color='red' onClick={() => setBanning(player)}>
+                          {tExt('players.actions.ban', {})}
+                        </Menu.Item>
+                      </Menu.Dropdown>
+                    </Menu>
+                  )}
+                </div>
               </TableData>
             </TableRow>
           ))}
@@ -114,7 +146,7 @@ export default function PlayersTab({ serverUuid, canManage, act }: Props) {
 
       <TitleCard title={tExt('players.bans', {})}>
         {bans.length === 0 ? (
-          <p className='text-sm opacity-70'>{tExt('players.noBans', {})}</p>
+          <p className='text-sm opacity-70'>{tExt(search ? 'tools.noResults' : 'players.noBans', {})}</p>
         ) : (
           <Table
             columns={[
@@ -156,7 +188,16 @@ export default function PlayersTab({ serverUuid, canManage, act }: Props) {
         )}
       </TitleCard>
 
-      <BanModal player={banning} onClose={() => setBanning(null)} act={act} />
+      {roster && (
+        <Squad
+          serverUuid={serverUuid}
+          player={roster}
+          canConsole={canConsole}
+          locate={locate}
+          close={() => setRoster(null)}
+        />
+      )}
+      <BanModal key={banning?.identity} player={banning} onClose={() => setBanning(null)} act={act} />
     </div>
   );
 }
@@ -209,6 +250,104 @@ function BanModal({ player, onClose, act }: { player: Player | null; onClose: ()
           </Button>
         </div>
       </div>
+    </Modal>
+  );
+}
+
+function Squad({
+  serverUuid,
+  player,
+  canConsole,
+  locate,
+  close,
+}: Pick<Props, 'serverUuid' | 'canConsole' | 'locate'> & { player: Player; close: () => void }) {
+  const { t: tExt } = useExtTranslations();
+  const { addToast } = useToast();
+  const client = useQueryClient();
+  const [pending, setPending] = useState<{ name: string; id: string; action: 'heal' | 'wake' | 'resuscitate' } | null>(
+    null,
+  );
+  const [busy, setBusy] = useState(false);
+  const query = useQuery({
+    queryKey: queryKey(serverUuid, 'squad', player.identity),
+    queryFn: () => getCharacters(serverUuid, player.identity),
+    refetchInterval: pending ? false : 5000,
+  });
+  const apply = async () => {
+    if (!pending || busy) return;
+    setBusy(true);
+    try {
+      const members = await getCharacters(serverUuid, player.identity);
+      const current = members.find((member) => member.id === pending.id && member.name === pending.name);
+      if (
+        !current ||
+        (pending.action === 'resuscitate'
+          ? current.state !== 'dead'
+          : pending.action === 'wake'
+            ? current.state !== 'down'
+            : current.state === 'dead')
+      ) {
+        addToast(tExt('tools.changed', {}), 'error');
+        await query.refetch();
+        return;
+      }
+      const reply = await runCommand(serverUuid, pending.action + ' --id ' + pending.id);
+      addToast(reply, /^(error|usage|unknown|no )/i.test(reply) ? 'error' : 'success');
+      await client.invalidateQueries({ queryKey: queryKey(serverUuid, 'squad') });
+    } catch (error) {
+      addToast(httpErrorToHuman(error), 'error');
+    } finally {
+      setBusy(false);
+      setPending(null);
+    }
+  };
+  return (
+    <Modal opened title={player.name + ' · ' + tExt('tools.squad', {})} onClose={close}>
+      {query.isError && <Alert color='red'>{httpErrorToHuman(query.error)}</Alert>}
+      {query.isLoading && <p>{tExt('updates.loading', {})}</p>}
+      {query.data?.length === 0 && <p>{tExt('tools.noResults', {})}</p>}
+      {pending ? (
+        <div className='flex flex-col gap-3'>
+          <p>{tExt('tools.intervene', { action: tExt(`tools.${pending.action}`, {}), name: pending.name })}</p>
+          <div className='flex justify-end gap-2'>
+            <Button variant='default' disabled={busy} onClick={() => setPending(null)}>
+              {tExt('common.cancel', {})}
+            </Button>
+            <Button color='orange' loading={busy} onClick={apply}>
+              {tExt(`tools.${pending.action}`, {})}
+            </Button>
+          </div>
+        </div>
+      ) : (
+        query.data?.map((member) => (
+          <div
+            key={member.id}
+            className='flex flex-wrap items-center gap-2 border-b border-[var(--mantine-color-default-border)] py-2'
+          >
+            <div className='grow'>
+              <strong>{member.name}</strong>{' '}
+              <Badge color={member.state === 'dead' ? 'red' : member.state === 'down' ? 'orange' : 'green'}>
+                {tExt(`tools.${member.state}`, {})}
+              </Badge>
+              <div className='font-mono text-xs opacity-70'>{coordinates(member)}</div>
+            </div>
+            <Button size='xs' variant='default' onClick={() => locate(member)}>
+              {tExt('tabs.map', {})}
+            </Button>
+            {canConsole &&
+              (member.state === 'dead'
+                ? (['resuscitate'] as const)
+                : member.state === 'down'
+                  ? (['heal', 'wake'] as const)
+                  : (['heal'] as const)
+              ).map((action) => (
+                <Button key={action} size='xs' variant='light' onClick={() => setPending({ ...member, action })}>
+                  {tExt(`tools.${action}`, {})}
+                </Button>
+              ))}
+          </div>
+        ))
+      )}
     </Modal>
   );
 }

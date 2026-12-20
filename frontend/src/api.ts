@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { axiosInstance } from '@/api/axios.ts';
+import { characters, towns } from './lib/world.ts';
 
 // the panel's axios instance does not transform keys: payloads go out and come back as the backend
 // writes them (snake_case for the extension's own fields, camelCase inside Meitou's answers)
@@ -216,7 +217,7 @@ const historySchema = z.object({
   kind: z.string(),
   x: z.number().nullish(),
   z: z.number().nullish(),
-  time: z.string(),
+  time: z.union([z.number(), z.string()]),
   stamp: z.string().nullish(),
 });
 export type HistoryEntry = z.infer<typeof historySchema>;
@@ -237,6 +238,12 @@ const view = async (serverUuid: string, name: string, params?: Record<string, st
   return data as unknown;
 };
 
+const report = async (serverUuid: string, name: string, params?: Record<string, string>) =>
+  z.object({ reply: z.string() }).parse(await view(serverUuid, name, params)).reply;
+export const getTowns = async (serverUuid: string) => towns(await report(serverUuid, 'towns'));
+export const getCharacters = async (serverUuid: string, player: string) =>
+  characters(await report(serverUuid, 'characters', { player }));
+
 export const getChat = async (serverUuid: string) => z.array(chatSchema).parse(await view(serverUuid, 'chat'));
 export const getLocations = async (serverUuid: string) =>
   z.array(locationSchema).parse(await view(serverUuid, 'locations'));
@@ -247,11 +254,11 @@ export const getHistory = async (serverUuid: string, params: Record<string, stri
 export const getLoad = async (serverUuid: string, since?: number) =>
   loadSchema.parse(await view(serverUuid, 'load', since ? { since: String(since) } : undefined));
 export const getLive = async (serverUuid: string) =>
-  z.record(z.string(), z.unknown()).parse(await view(serverUuid, 'live'));
+  z.record(z.string(), z.unknown()).parse((await view(serverUuid, 'live')) || {});
 
-export const getMapImage = async (serverUuid: string): Promise<string> => {
+export const getMapImage = async (serverUuid: string): Promise<Blob> => {
   const { data } = await axiosInstance.get(`${apiBase(serverUuid)}/map.png`, { responseType: 'blob' });
-  return URL.createObjectURL(data as Blob);
+  return data as Blob;
 };
 
 export type ActionName =
@@ -300,6 +307,8 @@ const modSchema = z.object({
   workshop_id: z.string().nullable(),
   title: z.string().nullable(),
   last_update: z.string().nullable(),
+  code_id: z.string().nullish(),
+  lua: z.boolean().optional(),
   workshop: workshopSchema.nullable(),
 });
 export type InstalledMod = z.infer<typeof modSchema>;

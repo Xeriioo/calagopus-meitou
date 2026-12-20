@@ -2,7 +2,7 @@ import { faMagnifyingGlass, faTriangleExclamation } from '@fortawesome/free-soli
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import classNames from 'classnames';
-import { type ReactNode, useEffect, useMemo, useState } from 'react';
+import { type ReactNode, useMemo, useState } from 'react';
 import { httpErrorToHuman } from '@/api/axios.ts';
 import getVariables from '@/api/server/startup/getVariables.ts';
 import updateVariables from '@/api/server/startup/updateVariables.ts';
@@ -24,9 +24,11 @@ import {
   type SettingGroup,
   type StartupField,
 } from '../fields.ts';
+import { recruitHours } from '../lib/world.ts';
 import { useExtTranslations } from '../translations.ts';
 
 interface Props {
+  version: string | null;
   serverUuid: string;
   canEdit: boolean;
   canStartup: boolean;
@@ -42,7 +44,7 @@ const SECTIONS: SectionId[] = ['startup', ...SETTING_GROUPS.map((group) => group
  * Settings as a list of sections and their fields, each with what it does and its default: the egg's
  * startup variables first, then the world settings file (a field at its default leaves the file).
  */
-export default function SettingsTab({ serverUuid, canEdit, canStartup, onRestartRequired }: Props) {
+export default function SettingsTab({ version, serverUuid, canEdit, canStartup, onRestartRequired }: Props) {
   const { t: tExt } = useExtTranslations();
   const { addToast } = useToast();
   const queryClient = useQueryClient();
@@ -60,8 +62,12 @@ export default function SettingsTab({ serverUuid, canEdit, canStartup, onRestart
   const [startupDraft, setStartupDraft] = useState<Record<string, string>>({});
   const [saving, setSaving] = useState(false);
 
-  useEffect(() => setDraft({}), [settingsQuery.data]);
-  useEffect(() => setStartupDraft({}), [startupQuery.data]);
+  const groups = SETTING_GROUPS.map((group) => ({
+    ...group,
+    fields: group.fields.map((field) =>
+      field.key === 'barRecruitRespawn' ? { ...field, default: recruitHours(version) } : field,
+    ),
+  }));
 
   const label = (field: SettingField) =>
     tExt(`settings.fields.${field.key}.label` as 'settings.fields.serverName.label', {});
@@ -115,12 +121,17 @@ export default function SettingsTab({ serverUuid, canEdit, canStartup, onRestart
   const countIn = (id: SectionId) =>
     id === 'startup'
       ? STARTUP_FIELDS.filter((field) => startupValue(field) !== field.default).length
-      : (SETTING_GROUPS.find((group) => group.id === id)?.fields.filter(isCustom).length ?? 0);
+      : (groups.find((group) => group.id === id)?.fields.filter(isCustom).length ?? 0);
 
   const save = async () => {
     setSaving(true);
     try {
-      if (Object.keys(changes).length > 0) await saveSettings(serverUuid, changes);
+      if (Object.keys(changes).length > 0) {
+        await saveSettings(serverUuid, changes);
+        onRestartRequired();
+        await queryClient.invalidateQueries({ queryKey: queryKey(serverUuid, 'settings') });
+        setDraft({});
+      }
       if (Object.keys(startupDraft).length > 0) {
         await updateVariables(
           serverUuid,
@@ -128,11 +139,11 @@ export default function SettingsTab({ serverUuid, canEdit, canStartup, onRestart
         );
       }
       addToast(tExt('settings.saved', {}), 'success');
-      onRestartRequired();
-      await Promise.all([
-        queryClient.invalidateQueries({ queryKey: queryKey(serverUuid, 'settings') }),
-        queryClient.invalidateQueries({ queryKey: queryKey(serverUuid, 'startup') }),
-      ]);
+      if (Object.keys(startupDraft).length) {
+        onRestartRequired();
+        await queryClient.invalidateQueries({ queryKey: queryKey(serverUuid, 'startup') });
+        setStartupDraft({});
+      }
     } catch (error) {
       addToast(httpErrorToHuman(error), 'error');
     } finally {
@@ -161,7 +172,7 @@ export default function SettingsTab({ serverUuid, canEdit, canStartup, onRestart
         return (
           <Switch
             checked={value === true}
-            disabled={!canEdit}
+            disabled={!canEdit || saving}
             onChange={(event) => set(field, event.currentTarget.checked)}
           />
         );
@@ -171,7 +182,7 @@ export default function SettingsTab({ serverUuid, canEdit, canStartup, onRestart
             className='w-full'
             maxLength={field.kind.max}
             value={String(value)}
-            disabled={!canEdit}
+            disabled={!canEdit || saving}
             onChange={(event) => set(field, event.currentTarget.value || field.default)}
           />
         );
@@ -184,7 +195,7 @@ export default function SettingsTab({ serverUuid, canEdit, canStartup, onRestart
             step={field.kind.type === 'number' ? field.kind.step : 1}
             decimalScale={field.kind.type === 'number' ? 2 : 0}
             value={Number(value)}
-            disabled={!canEdit}
+            disabled={!canEdit || saving}
             onChange={(next) => set(field, typeof next === 'number' ? next : field.default)}
           />
         );
@@ -193,7 +204,7 @@ export default function SettingsTab({ serverUuid, canEdit, canStartup, onRestart
 
   const startupControl = (field: StartupField) => {
     const value = startupValue(field);
-    const disabled = !canStartup || !startupQuery.data;
+    const disabled = saving || !canStartup || !startupQuery.data;
     switch (field.kind.type) {
       case 'toggle':
         return (
@@ -233,7 +244,7 @@ export default function SettingsTab({ serverUuid, canEdit, canStartup, onRestart
   const choice = (field: StartupField) => {
     if (field.kind.type !== 'choice') return null;
     const value = startupValue(field);
-    const disabled = !canStartup || !startupQuery.data;
+    const disabled = saving || !canStartup || !startupQuery.data;
     return (
       <div className='grid gap-2 sm:grid-cols-2 lg:grid-cols-3' role='radiogroup' aria-label={startupLabel(field)}>
         {field.kind.options.map((option) => {
@@ -365,7 +376,7 @@ export default function SettingsTab({ serverUuid, canEdit, canStartup, onRestart
         </>
       );
     }
-    const group = SETTING_GROUPS.find((candidate) => candidate.id === id);
+    const group = groups.find((candidate) => candidate.id === id);
     if (!group) return null;
     return (
       <>
@@ -385,7 +396,7 @@ export default function SettingsTab({ serverUuid, canEdit, canStartup, onRestart
             node: startupRow(field),
           }),
         ),
-        ...SETTING_GROUPS.flatMap((group) =>
+        ...groups.flatMap((group) =>
           group.fields
             .filter((field) => matches(label(field), hint(field), field.key))
             .map((field) => ({ section: group.id as SectionId, node: worldRow(field) })),
